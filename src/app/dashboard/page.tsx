@@ -4,24 +4,21 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Award,
-  Calendar,
   CheckCircle2,
   Download,
   ExternalLink,
   FileText,
   FolderGit2,
   Loader2,
-  Video,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
   getCertificateById,
   listEnrollmentsByUser,
-  listLiveSessions,
   updateEnrollment,
 } from "@/lib/dataService";
 import { downloadCertificatePdf, downloadOfferLetterPdf } from "@/lib/pdfGenerator";
-import { CertificateRecord, Enrollment, LiveSession } from "@/lib/types";
+import { CertificateRecord, Enrollment } from "@/lib/types";
 import { formatReadableDate } from "@/lib/catalog";
 
 const STATUS_BADGE: Record<Enrollment["status"], string> = {
@@ -36,7 +33,6 @@ const STATUS_BADGE: Record<Enrollment["status"], string> = {
 export default function StudentDashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [sessions, setSessions] = useState<LiveSession[]>([]);
   const [certsById, setCertsById] = useState<Record<string, CertificateRecord>>({});
   const [loading, setLoading] = useState(true);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
@@ -52,12 +48,8 @@ export default function StudentDashboardPage() {
     }
     setLoading(true);
     try {
-      const [enrs, live] = await Promise.all([
-        listEnrollmentsByUser(user.email, user.uid),
-        listLiveSessions(),
-      ]);
+      const enrs = await listEnrollmentsByUser(user.email, user.uid);
       setEnrollments(enrs);
-      setSessions(live);
 
       const forms: Record<
         string,
@@ -178,9 +170,9 @@ export default function StudentDashboardPage() {
           </div>
         )}
 
-        <div className="grid gap-8 lg:grid-cols-12 items-start">
+        <div className="space-y-6">
           {/* Enrollments Column */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="space-y-6">
             <h2 className="text-lg font-extrabold text-slate-900">
               My Internships ({enrollments.length})
             </h2>
@@ -351,44 +343,6 @@ export default function StudentDashboardPage() {
               })
             )}
           </div>
-
-          {/* Live Classes Schedule Sidebar */}
-          <aside className="lg:col-span-4 space-y-4">
-            <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <Video className="h-5 w-5 text-indigo-600" />
-              Live Classes &amp; Clinics
-            </h2>
-            <div className="space-y-3">
-              {sessions.map((sess) => (
-                <div
-                  key={sess.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                      {sess.type}
-                    </span>
-                    <span className="text-[10px] font-medium text-slate-500">
-                      {sess.domainLabel}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 leading-snug">{sess.title}</h3>
-                  <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {sess.scheduledAt} ({sess.durationMinutes} min)
-                  </p>
-                  <a
-                    href={sess.meetLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline pt-1"
-                  >
-                    Join Session Link <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              ))}
-            </div>
-          </aside>
         </div>
       </div>
     </div>

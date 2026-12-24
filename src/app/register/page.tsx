@@ -9,7 +9,6 @@ import {
   Download,
   ExternalLink,
   Loader2,
-  ShieldCheck,
 } from "lucide-react";
 import { load } from "@cashfreepayments/cashfree-js";
 import {
@@ -448,10 +447,6 @@ function RegisterFormContent() {
               </div>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600 flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>Includes instant Offer Letter PDF and QR-verifiable Certificate on completion.</span>
-            </div>
           </aside>
         </div>
       </div>
