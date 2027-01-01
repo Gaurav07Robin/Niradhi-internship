@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Award, Code2, ShieldCheck, Users } from "lucide-react";
 import { BRAND } from "@/config/brand";
+
+export const metadata: Metadata = {
+  title: "About Niradhi — Practical Virtual Software Internships",
+  description:
+    "Learn how Niradhi (an initiative of Zybpyt Pvt. Ltd.) helps college students build real software projects with mentorship, mock interviews, and QR-verified certificates.",
+  alternates: { canonical: "/about" },
+};
 
 export default function AboutPage() {
   return (
@@ -11,7 +19,7 @@ export default function AboutPage() {
             Bridging College Learning &amp; Real Software Engineering
           </h1>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">
-            {BRAND.name} is an initiative of <strong>{BRAND.legalName}</strong> ({BRAND.legalStatus}).
+            {BRAND.name} is an initiative of <strong>{BRAND.legalName}</strong>.
             We started {BRAND.name} because too many virtual internships hand students a PDF
             problem statement with zero teaching, zero code reviews, and unverifiable certificates.
           </p>
@@ -59,9 +67,9 @@ export default function AboutPage() {
             </div>
             <h2 className="mt-2 text-2xl font-extrabold">{BRAND.legalName}</h2>
             <p className="mt-2 max-w-xl text-sm text-slate-300">
-              Corporate registration ({BRAND.legalName}, Pvt. Ltd.) is currently in progress.
-              Once incorporation completes, our official CIN details will appear across the website,
-              Offer Letters, and Completion Certificates automatically.
+              {BRAND.name} is operated by {BRAND.legalName} with a focus on hands-on project
+              mentorship, transparent pricing, and verifiable digital credentials for students
+              across India.
             </p>
           </div>
           <Link

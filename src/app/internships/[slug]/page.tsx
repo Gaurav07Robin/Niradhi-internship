@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -12,9 +13,42 @@ import {
 } from "lucide-react";
 import { INTERNSHIP_DOMAINS, PRICING_TIERS, getDomainBySlug } from "@/lib/catalog";
 import { DomainIcon } from "@/components/DomainIcon";
+import { BRAND } from "@/config/brand";
 
 export function generateStaticParams() {
   return INTERNSHIP_DOMAINS.map((d) => ({ slug: d.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const domain = getDomainBySlug(slug);
+  if (!domain) return {};
+
+  const title = `${domain.title} Virtual Internship with Certificate`;
+  const description = `${domain.summary} Build ${domain.projects.length} real-world projects, get an official offer letter & QR-verifiable certificate starting at ₹499.`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      `${domain.title.toLowerCase()} internship`,
+      `${domain.shortTitle.toLowerCase()} virtual internship`,
+      `${domain.shortTitle.toLowerCase()} internship with certificate`,
+      ...domain.skills.map((s) => `${s.toLowerCase()} internship`),
+      "online internship india",
+    ],
+    alternates: { canonical: `/internships/${domain.slug}` },
+    openGraph: {
+      title: `${title} | ${BRAND.name}`,
+      description,
+      url: `${BRAND.websiteUrl}/internships/${domain.slug}`,
+      type: "website",
+    },
+  };
 }
 
 export default async function DomainDetailPage({
@@ -26,12 +60,62 @@ export default async function DomainDetailPage({
   const domain = getDomainBySlug(slug);
   if (!domain) notFound();
 
+  const courseSchema = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: `${domain.title} Virtual Internship`,
+    description: domain.description,
+    provider: {
+      "@type": "Organization",
+      name: BRAND.name,
+      sameAs: BRAND.websiteUrl,
+    },
+    offers: PRICING_TIERS.map((tier) => ({
+      "@type": "Offer",
+      category: tier.name,
+      price: tier.price,
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: `${BRAND.websiteUrl}/register?domain=${domain.slug}&tier=${tier.id}`,
+    })),
+    hasCourseInstance: {
+      "@type": "CourseInstance",
+      courseMode: "online",
+      courseWorkload: "PT10H",
+    },
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: BRAND.websiteUrl },
+      { "@type": "ListItem", position: 2, name: "Internships", item: `${BRAND.websiteUrl}/internships` },
+      { "@type": "ListItem", position: 3, name: domain.title, item: `${BRAND.websiteUrl}/internships/${domain.slug}` },
+    ],
+  };
+
   return (
     <div className="bg-slate-50 py-5 sm:py-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+          <Link href="/" className="hover:text-indigo-600">Home</Link>
+          <span>/</span>
+          <Link href="/internships" className="hover:text-indigo-600">Internships</Link>
+          <span>/</span>
+          <span className="font-semibold text-slate-700">{domain.shortTitle}</span>
+        </nav>
         <Link
           href="/internships"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600"
+          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to all domains

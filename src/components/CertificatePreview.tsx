@@ -34,7 +34,7 @@ export function CertificatePreview({ certificate }: { certificate: CertificateRe
             <span className="text-lg font-bold tracking-wider uppercase">{BRAND.name}</span>
           </div>
           <span className="text-[11px] text-slate-300">
-            {BRAND.legalName} ({BRAND.cin ? `CIN: ${BRAND.cin}` : BRAND.legalStatus})
+            {BRAND.cin ? `${BRAND.legalName} (CIN: ${BRAND.cin})` : BRAND.legalName}
           </span>
         </div>
 

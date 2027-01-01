@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/config/brand";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description:
+    "Read the Terms of Service for Niradhi virtual software internships, certificates, pricing, and student code of conduct.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   return (
@@ -61,9 +69,10 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="text-base font-bold text-slate-900">5. Pricing &amp; Payments</h2>
           <p>
-            All internship packages and services are priced in Indian Rupees (INR, ₹). Online
-            payments are processed securely via Cashfree Payments (UPI, cards, and netbanking).
-            Applicable taxes, if any, are displayed clearly before payment confirmation.
+            All internship packages and services are priced in Indian Rupees (INR, ₹). After
+            registering on the platform, our team shares onboarding and payment confirmation
+            details via your registered email or WhatsApp. Applicable taxes, if any, are
+            communicated clearly before payment confirmation.
           </p>
         </section>
 

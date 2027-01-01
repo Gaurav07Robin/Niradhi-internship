@@ -1,16 +1,8 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import {
-  CheckCircle2,
-  CreditCard,
-  Download,
-  ExternalLink,
-  Loader2,
-} from "lucide-react";
-import { load } from "@cashfreepayments/cashfree-js";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, CheckCircle2, Loader2, LogIn } from "lucide-react";
 import {
   INTERNSHIP_DOMAINS,
   PRICING_TIERS,
@@ -21,26 +13,25 @@ import {
   getTierById,
 } from "@/lib/catalog";
 import { createEnrollment } from "@/lib/dataService";
-import { downloadOfferLetterPdf } from "@/lib/pdfGenerator";
 import { useAuth } from "@/context/AuthContext";
 import { DurationOption, Enrollment, TierId } from "@/lib/types";
 import { BRAND } from "@/config/brand";
-import { OfferLetterPreview } from "@/components/OfferLetterPreview";
 
 const DEFAULT_DURATION: DurationOption = "1 Month";
 
 function RegisterFormContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const initialDomain = searchParams.get("domain") || INTERNSHIP_DOMAINS[0].slug;
   const initialTier = (searchParams.get("tier") as TierId) || "project";
 
-  const [studentName, setStudentName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
-  const [phone, setPhone] = useState(user?.phone || "");
-  const [college, setCollege] = useState(user?.college || "");
-  const [degree, setDegree] = useState(user?.degree || "B.Tech / B.E.");
+  const [studentName, setStudentName] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [college, setCollege] = useState<string | null>(null);
+  const [degree, setDegree] = useState<string | null>(null);
   const [semester, setSemester] = useState("Semester 5 / 6");
   const [domainSlug, setDomainSlug] = useState(
     getDomainBySlug(initialDomain)?.slug ?? INTERNSHIP_DOMAINS[0].slug
@@ -58,11 +49,14 @@ function RegisterFormContent() {
     return () => clearTimeout(id);
   }, []);
 
+  const nameValue = studentName ?? user?.name ?? "";
+  const emailValue = email ?? user?.email ?? "";
+  const phoneValue = phone ?? user?.phone ?? "";
+  const collegeValue = college ?? user?.college ?? "";
+  const degreeValue = degree ?? user?.degree ?? "B.Tech / B.E.";
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [paymentNoteBanner, setPaymentNoteBanner] = useState("");
-  const [confirmed, setConfirmed] = useState<Enrollment | null>(null);
-  const [downloading, setDownloading] = useState(false);
 
   const selectedDomain = useMemo(
     () => getDomainBySlug(domainSlug) ?? INTERNSHIP_DOMAINS[0],
@@ -71,10 +65,21 @@ function RegisterFormContent() {
   const selectedTier = useMemo(() => getTierById(tierId), [tierId]);
   const endDate = useMemo(() => computeEndDate(startDate, duration), [startDate, duration]);
 
+  const redirectToLogin = () => {
+    const nextPath = `/register?domain=${encodeURIComponent(domainSlug)}&tier=${encodeURIComponent(tierId)}`;
+    router.push(`/login?next=${encodeURIComponent(nextPath)}`);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!studentName.trim() || !email.trim() || !phone.trim() || !college.trim()) {
+
+    if (!user) {
+      redirectToLogin();
+      return;
+    }
+
+    if (!nameValue.trim() || !emailValue.trim() || !phoneValue.trim() || !collegeValue.trim()) {
       setError("Please fill in your name, email, phone number, and college.");
       return;
     }
@@ -88,12 +93,12 @@ function RegisterFormContent() {
 
       const enrollment: Enrollment = {
         id: `ENR-${Date.now().toString(36).toUpperCase()}`,
-        ...(user?.uid ? { userId: user.uid } : {}),
-        studentName: studentName.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim(),
-        college: college.trim(),
-        degree: degree.trim(),
+        userId: user.uid,
+        studentName: nameValue.trim(),
+        email: emailValue.trim().toLowerCase(),
+        phone: phoneValue.trim(),
+        college: collegeValue.trim(),
+        degree: degreeValue.trim(),
         semester: semester.trim(),
         domainSlug: selectedDomain.slug,
         domainTitle: selectedDomain.title,
@@ -105,7 +110,7 @@ function RegisterFormContent() {
         endDate,
         status: "pending",
         paymentStatus: "pending",
-        paymentNote: `Awaiting Cashfree payment of ₹${selectedTier.price}`,
+        paymentNote: `Payment pending — team will share confirmation details (₹${selectedTier.price})`,
         offerLetterId: generateOfferLetterId(),
         assignedProjectTitle: capstone,
         createdAt: now,
@@ -113,125 +118,13 @@ function RegisterFormContent() {
       };
 
       await createEnrollment(enrollment);
-
-      // Create Cashfree payment order server-side
-      const orderRes = await fetch("/api/payments/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          enrollmentId: enrollment.id,
-          amount: selectedTier.price,
-          customerName: enrollment.studentName,
-          customerEmail: enrollment.email,
-          customerPhone: enrollment.phone,
-          domainTitle: enrollment.domainTitle,
-          tierName: enrollment.tierName,
-        }),
-      });
-
-      const orderData = await orderRes.json();
-
-      if (orderRes.ok && orderData.payment_session_id) {
-        const mode = orderData.env === "production" ? "production" : "sandbox";
-        const cashfree = await load({ mode });
-        if (!cashfree) {
-          throw new Error("Could not load Cashfree checkout SDK.");
-        }
-        await cashfree.checkout({
-          paymentSessionId: orderData.payment_session_id,
-          redirectTarget: "_self",
-        });
-        return;
-      }
-
-      if (orderRes.status === 503 && orderData?.configured === false) {
-        setPaymentNoteBanner(
-          "Cashfree API keys aren't added to .env.local yet — your registration is saved and you can test the checkout once keys are added."
-        );
-        setConfirmed(enrollment);
-        return;
-      }
-
-      throw new Error(orderData?.error || "Could not initiate Cashfree payment.");
+      router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save registration.");
     } finally {
       setSubmitting(false);
     }
   };
-
-  const handleDownloadOfferLetter = async () => {
-    if (!confirmed) return;
-    setDownloading(true);
-    try {
-      await downloadOfferLetterPdf(confirmed);
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  if (confirmed) {
-    const waText = encodeURIComponent(
-      `Hi ${BRAND.name}, I just registered for the ${confirmed.domainTitle} (${confirmed.duration} — ${confirmed.tierName}) internship. Registration ID: ${confirmed.id}, Name: ${confirmed.studentName}.`
-    );
-
-    return (
-      <div className="bg-slate-50 py-8">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-            <h1 className="mt-4 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              Registration Submitted!
-            </h1>
-            <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">
-              Your internship seat request has been saved with ID{" "}
-              <span className="font-mono font-bold text-slate-900">{confirmed.id}</span>.
-              {paymentNoteBanner ? ` ${paymentNoteBanner}` : " Our team will contact you to confirm onboarding."}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
-                onClick={handleDownloadOfferLetter}
-                disabled={downloading}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700 transition disabled:opacity-60"
-              >
-                {downloading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="h-4 w-4" />
-                )}
-                Download Offer Letter (PDF)
-              </button>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 transition"
-              >
-                Open Student Dashboard
-              </Link>
-              <a
-                href={`https://wa.me/${BRAND.whatsappNumber}?text=${waText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700 transition"
-              >
-                Confirm on WhatsApp
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="mb-4 text-center text-sm font-bold uppercase tracking-wider text-slate-500">
-              Offer Letter Preview
-            </h2>
-            <OfferLetterPreview enrollment={confirmed} />
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="bg-slate-50 py-6 sm:py-8">
@@ -240,6 +133,10 @@ function RegisterFormContent() {
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             Register for Your {BRAND.name} Cohort
           </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
+            Select your track and package. Once submitted, view your registration details and
+            download your Offer Letter from your dashboard.
+          </p>
         </div>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-12 items-start">
@@ -263,7 +160,7 @@ function RegisterFormContent() {
                 <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
                 <input
                   required
-                  value={studentName}
+                  value={nameValue}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="e.g. Aarav Sharma"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
@@ -274,7 +171,7 @@ function RegisterFormContent() {
                 <input
                   type="email"
                   required
-                  value={email}
+                  value={emailValue}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@college.edu"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
@@ -286,7 +183,7 @@ function RegisterFormContent() {
                 </label>
                 <input
                   required
-                  value={phone}
+                  value={phoneValue}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
@@ -298,7 +195,7 @@ function RegisterFormContent() {
                 </label>
                 <input
                   required
-                  value={college}
+                  value={collegeValue}
                   onChange={(e) => setCollege(e.target.value)}
                   placeholder="e.g. ABC Institute of Technology"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
@@ -307,14 +204,16 @@ function RegisterFormContent() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Degree / Branch</label>
                 <input
-                  value={degree}
+                  value={degreeValue}
                   onChange={(e) => setDegree(e.target.value)}
                   placeholder="B.Tech CSE / BCA / MCA"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Current Year / Semester</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Current Year / Semester
+                </label>
                 <input
                   value={semester}
                   onChange={(e) => setSemester(e.target.value)}
@@ -330,7 +229,9 @@ function RegisterFormContent() {
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Software Domain *</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Software Domain *
+                  </label>
                   <select
                     value={domainSlug}
                     onChange={(e) => setDomainSlug(e.target.value)}
@@ -344,7 +245,9 @@ function RegisterFormContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Preferred Start Date</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Preferred Start Date
+                  </label>
                   <input
                     type="date"
                     value={startDate}
@@ -377,9 +280,12 @@ function RegisterFormContent() {
                         <span className="text-sm font-bold text-slate-900">{tier.name}</span>
                       </div>
                       <p className="mt-1 text-lg font-extrabold text-indigo-700">₹{tier.price}</p>
-                      <p className="mt-1 text-[11px] text-slate-500">
-                        {tier.includesLiveClasses ? "Includes live classes" : "Self-paced track"}
-                        {tier.includesReportKit ? " + Report & LOR" : ""}
+                      <p className="mt-1 text-[11px] text-slate-500 leading-snug">
+                        {tier.id === "certificate"
+                          ? "Certificate + Project"
+                          : tier.id === "project"
+                          ? "₹499 + Resume + Mock Interview"
+                          : "₹999 + VOD + Industry Reach"}
                       </p>
                     </button>
                   );
@@ -387,18 +293,36 @@ function RegisterFormContent() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 transition disabled:opacity-60"
-            >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CreditCard className="h-4 w-4" />
-              )}
-              Proceed to Pay ₹{selectedTier.price} via Cashfree
-            </button>
+            {!authLoading && !user ? (
+              <div className="space-y-2.5">
+                <p className="text-xs text-slate-500">
+                  Please log in or sign up to complete registration and view your registered
+                  details.
+                </p>
+                <button
+                  type="button"
+                  onClick={redirectToLogin}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 transition"
+                >
+                  <LogIn className="h-4 w-4" />
+                  Login to Complete Registration
+                </button>
+              </div>
+            ) : (
+              <button
+                type="submit"
+                disabled={submitting || authLoading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 transition disabled:opacity-60"
+              >
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                Submit &amp; View Registered Details
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
           </form>
 
           {/* Summary Sidebar */}
@@ -409,7 +333,9 @@ function RegisterFormContent() {
             <div className="space-y-3 text-sm">
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Domain</span>
-                <span className="text-right font-bold text-slate-900">{selectedDomain.shortTitle}</span>
+                <span className="text-right font-bold text-slate-900">
+                  {selectedDomain.shortTitle}
+                </span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Package</span>
@@ -441,12 +367,11 @@ function RegisterFormContent() {
                   </span>
                 </div>
               </div>
-              <div className="mt-2 flex items-center justify-between text-xs font-bold text-emerald-700">
-                <span>Secured by</span>
-                <span>Cashfree Payments (UPI / Card / NetBanking)</span>
-              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                No online payment required now. Our team will reach out via email or WhatsApp to
+                confirm onboarding.
+              </p>
             </div>
-
           </aside>
         </div>
       </div>

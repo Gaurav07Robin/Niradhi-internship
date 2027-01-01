@@ -1,14 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Shield, Sparkles, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { BRAND } from "@/config/brand";
 
-export default function LoginPage() {
+function getSafeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return null;
+  return raw;
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get("next"));
   const { signIn, signUp, signInWithGoogle, signInDemoRole, mode } = useAuth();
 
   const [tab, setTab] = useState<"login" | "signup">("login");
@@ -20,6 +28,14 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const redirectAfterAuth = (role: "student" | "admin") => {
+    if (nextPath) {
+      router.push(nextPath);
+      return;
+    }
+    router.push(role === "admin" ? "/admin" : "/dashboard");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -29,7 +45,7 @@ export default function LoginPage() {
         tab === "login"
           ? await signIn(email, password)
           : await signUp({ name, email, password, college, phone });
-      router.push(profile.role === "admin" ? "/admin" : "/dashboard");
+      redirectAfterAuth(profile.role);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
@@ -42,7 +58,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const profile = await signInWithGoogle();
-      router.push(profile.role === "admin" ? "/admin" : "/dashboard");
+      redirectAfterAuth(profile.role);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google sign-in failed.");
     } finally {
@@ -54,7 +70,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await signInDemoRole(role);
-      router.push(role === "admin" ? "/admin" : "/dashboard");
+      redirectAfterAuth(role);
     } finally {
       setBusy(false);
     }
@@ -71,7 +87,7 @@ export default function LoginPage() {
             {tab === "login" ? `Sign in to ${BRAND.name}` : `Create your ${BRAND.name} account`}
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            Access your Offer Letter, live classes, project submissions &amp; certificates.
+            Access your Offer Letter, registration details, project submissions &amp; certificates.
           </p>
         </div>
 
@@ -244,12 +260,26 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-5 text-center text-xs text-slate-500">
-          Want to apply without signing up first?{" "}
-          <Link href="/register" className="font-bold text-indigo-600 hover:underline">
-            Register directly
+          Want to browse internships first?{" "}
+          <Link href="/internships" className="font-bold text-indigo-600 hover:underline">
+            Explore tracks
           </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }

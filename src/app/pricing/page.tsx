@@ -1,32 +1,71 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { PricingCards } from "@/components/PricingCards";
-import { FAQS } from "@/lib/catalog";
+import { FAQS, PRICING_TIERS } from "@/lib/catalog";
+import { BRAND } from "@/config/brand";
+
+export const metadata: Metadata = {
+  title: "Internship Pricing — ₹499, ₹999 & ₹1999 Plans",
+  description:
+    "Affordable software internship plans for Indian students: ₹499 (Certificate & Project), ₹999 (Resume + Mock Interview + ₹499), and ₹1999 (Video on Demand + Industry People Reach + ₹999).",
+  keywords: [
+    "software internship pricing india",
+    "online internship 499",
+    "virtual internship with certificate price",
+    "resume and mock interview internship",
+  ],
+  alternates: { canonical: "/pricing" },
+};
 
 const MATRIX_ROWS: { label: string; values: [boolean | string, boolean | string, boolean | string] }[] = [
-  { label: "Official Internship Offer Letter (PDF)", values: [true, true, true] },
-  { label: "Curated Project Brief & Task Checklist", values: [true, true, true] },
+  { label: "Real-World Software Project & Milestones", values: [true, true, true] },
   { label: "QR-Verifiable Completion Certificate", values: [true, true, true] },
+  { label: "Official Internship Offer Letter (PDF)", values: [true, true, true] },
+  { label: "GitHub Portfolio & README Guidelines", values: [true, true, true] },
   { label: "Public Verification Link for Colleges", values: [true, true, true] },
-  { label: "WhatsApp / Discord Community Access", values: [true, true, true] },
-  { label: "Live Weekly Teaching Classes", values: [false, true, true] },
-  { label: "Recorded Session Library", values: [false, true, true] },
-  { label: "1-on-1 Code & Project Review", values: [false, true, true] },
-  { label: "Dual Certificate (Training + Internship)", values: [false, true, true] },
-  { label: "Editable Project Report (Word/PDF)", values: [false, false, true] },
-  { label: "College Viva Slide Deck Kit", values: [false, false, true] },
+  { label: "WhatsApp & Discord Community Support", values: [true, true, true] },
+  { label: "ATS-Friendly Resume Review & Building", values: [false, true, true] },
+  { label: "1-on-1 Mock Technical & HR Interview", values: [false, true, true] },
+  { label: "Detailed Interview Feedback & Action Plan", values: [false, true, true] },
+  { label: "Video on Demand (Full Recorded Library)", values: [false, false, true] },
+  { label: "Industry People Reach (Expert & Mentor Connect)", values: [false, false, true] },
   { label: "Signed Letter of Recommendation (LOR)", values: [false, false, true] },
-  { label: "Resume & GitHub Portfolio Review", values: [false, false, true] },
+  { label: "Priority Support & Fast Verification", values: [false, false, true] },
 ];
 
 export default function PricingPage() {
+  const offerSchema = {
+    "@context": "https://schema.org",
+    "@type": "OfferCatalog",
+    name: `${BRAND.name} Software Internship Plans`,
+    url: `${BRAND.websiteUrl}/pricing`,
+    itemListElement: PRICING_TIERS.map((tier) => ({
+      "@type": "Offer",
+      name: tier.name,
+      description: tier.tagline,
+      price: tier.price,
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: `${BRAND.websiteUrl}/register?tier=${tier.id}`,
+    })),
+  };
+
   return (
     <div className="bg-slate-50 py-6 sm:py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(offerSchema) }}
+      />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             Simple, Student-Friendly Pricing
           </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Transparent one-time plans at ₹499, ₹999, and ₹1999. Register now and view your
+            details in your dashboard immediately.
+          </p>
         </div>
 
         <div className="mt-7">
@@ -43,11 +82,15 @@ export default function PricingPage() {
               <thead className="border-b border-slate-200 bg-slate-50">
                 <tr>
                   <th className="px-6 py-4 font-bold text-slate-900">Included Deliverable</th>
-                  <th className="px-4 py-4 text-center font-bold text-slate-900">Starter (₹249)</th>
-                  <th className="px-4 py-4 text-center font-bold text-indigo-700 bg-indigo-50/70">
-                    Project + Mentorship (₹499)
+                  <th className="px-4 py-4 text-center font-bold text-slate-900">
+                    Certificate &amp; Project (₹499)
                   </th>
-                  <th className="px-4 py-4 text-center font-bold text-slate-900">Complete Kit (₹799)</th>
+                  <th className="px-4 py-4 text-center font-bold text-indigo-700 bg-indigo-50/70">
+                    Career Starter (₹999)
+                  </th>
+                  <th className="px-4 py-4 text-center font-bold text-slate-900">
+                    Industry Pro (₹1999)
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

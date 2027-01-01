@@ -13,7 +13,7 @@ export function OfferLetterPreview({ enrollment }: { enrollment: Enrollment }) {
         </div>
         <div className="text-right text-[11px] text-slate-300">
           <p className="font-semibold text-white">{BRAND.legalName}</p>
-          <p>{BRAND.cin ? `CIN: ${BRAND.cin}` : BRAND.legalStatus}</p>
+          {BRAND.cin ? <p>CIN: {BRAND.cin}</p> : null}
           <p>{BRAND.email}</p>
         </div>
       </div>

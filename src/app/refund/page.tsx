@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/config/brand";
+
+export const metadata: Metadata = {
+  title: "Refund & Cancellation Policy",
+  description:
+    "Understand Niradhi's transparent refund, cancellation, and free batch transfer policy for software internship programs.",
+  alternates: { canonical: "/refund" },
+};
 
 export default function RefundPage() {
   return (
@@ -16,8 +24,7 @@ export default function RefundPage() {
 
         <p>
           We want every student to have a transparent and fair experience with{" "}
-          <strong>{BRAND.name}</strong>. All internship packages are priced in Indian Rupees (INR, ₹)
-          and paid securely via Cashfree Payments.
+          <strong>{BRAND.name}</strong>. All internship packages are priced in Indian Rupees (INR, ₹).
         </p>
 
         <section className="space-y-2">
@@ -44,7 +51,7 @@ export default function RefundPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-slate-900">4. Need Help?</h2>
+          <h2 className="text-base font-bold text-slate-900">3. Need Help?</h2>
           <p>
             If you have any questions about cancellations or batch transfers, reach out anytime via
             our{" "}

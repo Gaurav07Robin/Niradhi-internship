@@ -24,7 +24,7 @@ export function Footer() {
             <div className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300">
               <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
               <span>
-                {BRAND.legalName} ({BRAND.cin ? `CIN: ${BRAND.cin}` : BRAND.legalStatus})
+                {BRAND.cin ? `${BRAND.legalName} (CIN: ${BRAND.cin})` : BRAND.legalName}
               </span>
             </div>
           </div>
@@ -65,13 +65,19 @@ export function Footer() {
               Support &amp; Legal
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-indigo-400" />
-                <a href={`mailto:${BRAND.email}`} className="hover:text-white transition">{BRAND.email}</a>
+              <li className="flex items-start gap-2">
+                <Mail className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
+                <div className="flex flex-col gap-1">
+                  <a href={`mailto:${BRAND.email}`} className="hover:text-white transition">{BRAND.email}</a>
+                  <a href={`mailto:${BRAND.secondaryEmail}`} className="hover:text-white transition">{BRAND.secondaryEmail}</a>
+                </div>
               </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-indigo-400" />
-                <span>{BRAND.phone}</span>
+              <li className="flex items-start gap-2">
+                <Phone className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
+                <div className="flex flex-col gap-1">
+                  <span>{BRAND.phone}</span>
+                  <span>{BRAND.secondaryPhone}</span>
+                </div>
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-indigo-400 shrink-0" />
@@ -89,7 +95,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© 2026 {BRAND.fullLegalLine}. All rights reserved.</p>
-          <p>All internship packages are priced in INR (₹) • Secured by Cashfree Payments.</p>
+          <p>All internship packages are priced in INR (₹) • Flexible remote cohorts across India.</p>
         </div>
       </div>
     </footer>

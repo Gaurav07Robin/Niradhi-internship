@@ -50,9 +50,53 @@ export default function ContactPage() {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 space-y-4">
+            <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Mail className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Email Support
+                </p>
+                <a
+                  href={`mailto:${BRAND.email}`}
+                  className="block text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                >
+                  {BRAND.email}
+                </a>
+                <a
+                  href={`mailto:${BRAND.secondaryEmail}`}
+                  className="block text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                >
+                  {BRAND.secondaryEmail}
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Phone className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Phone / WhatsApp
+                </p>
+                <a
+                  href={`https://wa.me/${BRAND.whatsappNumber}`}
+                  className="block text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                >
+                  {BRAND.phone}
+                </a>
+                <a
+                  href={`https://wa.me/${BRAND.secondaryWhatsappNumber}`}
+                  className="block text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                >
+                  {BRAND.secondaryPhone}
+                </a>
+              </div>
+            </div>
+
             {[
-              { icon: Mail, label: "Email Support", value: BRAND.email, href: `mailto:${BRAND.email}` },
-              { icon: Phone, label: "Phone / WhatsApp", value: BRAND.phone, href: `https://wa.me/${BRAND.whatsappNumber}` },
               { icon: MapPin, label: "Operations", value: BRAND.location },
               { icon: MessageSquare, label: "Entity", value: BRAND.fullLegalLine },
             ].map((item) => {
@@ -69,16 +113,7 @@ export default function ContactPage() {
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       {item.label}
                     </p>
-                    {item.href ? (
-                      <a
-                        href={item.href}
-                        className="mt-0.5 block text-sm font-semibold text-slate-900 hover:text-indigo-600"
-                      >
-                        {item.value}
-                      </a>
-                    ) : (
-                      <p className="mt-0.5 text-sm font-semibold text-slate-900">{item.value}</p>
-                    )}
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900">{item.value}</p>
                   </div>
                 </div>
               );

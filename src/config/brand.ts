@@ -2,12 +2,15 @@ export const BRAND = {
   name: "Niradhi",
   tagline: "Industry-Ready Software Internships with Live Mentorship",
   legalName: "Zybpyt Pvt. Ltd.",
-  legalStatus: "Incorporation in progress",
-  fullLegalLine: "Niradhi — An initiative of Zybpyt Pvt. Ltd. (Registration in progress)",
-  cin: "", // Add CIN once incorporation completes
-  email: "royshilwant@gmail.com",
-  phone: "+91 90000 00000",
-  whatsappNumber: "919000000000", // digits only for wa.me link
+  legalStatus: "",
+  fullLegalLine: "Niradhi — An initiative of Zybpyt Pvt. Ltd.",
+  cin: "",
+  email: "gauravrobin2000415@gmail.com",
+  secondaryEmail: "vikashsingh8852@gmail.com",
+  phone: "+91 81071 19179",
+  secondaryPhone: "+91 96803 38852",
+  whatsappNumber: "918107119179", // digits only for wa.me link
+  secondaryWhatsappNumber: "919680338852", // digits only for wa.me link
   location: "India (100% Remote / Virtual Programs)",
   websiteUrl: "https://niradhi.in",
   signatoryName: "Director of Internships",

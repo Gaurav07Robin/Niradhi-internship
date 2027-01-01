@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,6 +15,7 @@ import {
 import {
   FAQS,
   INTERNSHIP_DOMAINS,
+  PRICING_TIERS,
   SAMPLE_CERTIFICATES,
   TESTIMONIALS,
 } from "@/lib/catalog";
@@ -21,6 +23,15 @@ import { BRAND } from "@/config/brand";
 import { DomainIcon } from "@/components/DomainIcon";
 import { PricingCards } from "@/components/PricingCards";
 import { CertificatePreview } from "@/components/CertificatePreview";
+
+export const metadata: Metadata = {
+  title: `${BRAND.name} — Virtual Software Internships in India with Verified Certificates`,
+  description:
+    "Affordable virtual software internships starting at ₹499. Build real-world projects, get official offer letters, QR-verified certificates, resume reviews, mock interviews, video on demand, and industry expert access.",
+  alternates: {
+    canonical: "/",
+  },
+};
 
 const STEPS = [
   {
@@ -76,8 +87,59 @@ export default function HomePage() {
   const featuredDomains = INTERNSHIP_DOMAINS.slice(0, 6);
   const sampleCert = SAMPLE_CERTIFICATES[0];
 
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQS.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  };
+
+  const courseListSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `${BRAND.name} Software Internship Programs`,
+    itemListElement: INTERNSHIP_DOMAINS.map((domain, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      url: `${BRAND.websiteUrl}/internships/${domain.slug}`,
+      name: domain.title,
+    })),
+  };
+
+  const offerSchema = {
+    "@context": "https://schema.org",
+    "@type": "OfferCatalog",
+    name: `${BRAND.name} Internship Pricing`,
+    itemListElement: PRICING_TIERS.map((tier) => ({
+      "@type": "Offer",
+      name: tier.name,
+      price: tier.price,
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: `${BRAND.websiteUrl}/register?tier=${tier.id}`,
+    })),
+  };
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseListSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(offerSchema) }}
+      />
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-slate-200 bg-white bg-grid-pattern">
         <div className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-indigo-100/70 blur-3xl" />
@@ -91,6 +153,11 @@ export default function HomePage() {
                 Guided by Live Mentors.
               </span>
             </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-600 sm:text-base leading-relaxed">
+              Project-based virtual software internships for students across India — with real
+              projects, official offer letters, QR-verifiable certificates, resume reviews, mock
+              interviews, and industry expert reach starting at <strong>₹499</strong>.
+            </p>
 
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link

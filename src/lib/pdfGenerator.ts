@@ -63,7 +63,7 @@ export async function downloadCertificatePdf(cert: CertificateRecord): Promise<v
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
   doc.text(
-    `${BRAND.legalName} (${BRAND.cin ? `CIN: ${BRAND.cin}` : BRAND.legalStatus})`,
+    BRAND.cin ? `${BRAND.legalName} (CIN: ${BRAND.cin})` : BRAND.legalName,
     width - 24,
     25.5,
     { align: "right" }
@@ -210,13 +210,13 @@ export async function downloadOfferLetterPdf(enrollment: Enrollment): Promise<vo
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(203, 213, 225);
-  doc.text(
-    BRAND.cin ? `CIN: ${BRAND.cin}` : BRAND.legalStatus,
-    width - margin,
-    21.5,
-    { align: "right" }
-  );
-  doc.text(BRAND.email, width - margin, 26.5, { align: "right" });
+  if (BRAND.cin) {
+    doc.text(`CIN: ${BRAND.cin}`, width - margin, 21.5, { align: "right" });
+    doc.text(BRAND.email, width - margin, 26.5, { align: "right" });
+  } else {
+    doc.text(BRAND.email, width - margin, 21.5, { align: "right" });
+    doc.text(BRAND.phone, width - margin, 26.5, { align: "right" });
+  }
 
   // Reference & Date
   let y = 49;
