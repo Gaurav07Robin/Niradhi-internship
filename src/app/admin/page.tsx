@@ -106,7 +106,7 @@ export default function AdminDashboardPage() {
   // Live session form state
   const [sessTitle, setSessTitle] = useState("");
   const [sessDomain, setSessDomain] = useState("all");
-  const [sessMentor, setSessMentor] = useState("Niradhi Mentor Team");
+  const [sessMentor, setSessMentor] = useState("PaidInternship Mentor Team");
   const [sessTime, setSessTime] = useState("Saturday, 6:00 PM IST");
   const [sessLink, setSessLink] = useState("https://meet.google.com/");
   const [sessType, setSessType] = useState<LiveSession["type"]>("Live Class");
@@ -220,7 +220,7 @@ export default function AdminDashboardPage() {
         const cert: CertificateRecord = {
           id: generateCertificateId(),
           studentName: genName.trim(),
-          email: genEmail.trim().toLowerCase() || "student@niradhi.in",
+          email: genEmail.trim().toLowerCase() || "student@paidinternship.in",
           college: genCollege.trim() || "—",
           domainSlug: domain.slug,
           domainTitle: domain.title,
@@ -243,7 +243,7 @@ export default function AdminDashboardPage() {
         const offer: Enrollment = {
           id: `DIRECT-${Date.now().toString(36).toUpperCase()}`,
           studentName: genName.trim(),
-          email: genEmail.trim().toLowerCase() || "student@niradhi.in",
+          email: genEmail.trim().toLowerCase() || "student@paidinternship.in",
           phone: "—",
           college: genCollege.trim() || "—",
           degree: "—",

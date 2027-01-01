@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
         customer_phone: customerPhone,
       },
       order_meta: orderMeta,
-      order_note: `Niradhi: ${domain.shortTitle} - ${tier.name} (INR ${tier.price})`.slice(0, 200),
+      order_note: `PaidInternship: ${domain.shortTitle} - ${tier.name} (INR ${tier.price})`.slice(0, 200),
       order_tags: {
         enrollment_id: enrollmentId,
         tier_id: tier.id,

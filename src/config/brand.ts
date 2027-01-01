@@ -1,10 +1,10 @@
 export const BRAND = {
-  name: "Niradhi",
+  name: "PaidInternship",
   tagline: "Industry-Ready Software Internships with Live Mentorship",
-  legalName: "Zybpyt Pvt. Ltd.",
+  legalName: "Zypbyte Pvt. Ltd.",
   ownerName: "Vikash Singh",
   legalStatus: "",
-  fullLegalLine: "Niradhi — Owned & Operated by Vikash Singh (Zybpyt Pvt. Ltd.)",
+  fullLegalLine: "PaidInternship — Owned & Operated by Vikash Singh (Zypbyte Pvt. Ltd.)",
   cin: "",
   email: "gauravrobin2000415@gmail.com",
   secondaryEmail: "vikashsingh8852@gmail.com",
@@ -13,9 +13,9 @@ export const BRAND = {
   whatsappNumber: "918107119179", // digits only for wa.me link
   secondaryWhatsappNumber: "919680338852", // digits only for wa.me link
   location: "India (100% Remote / Virtual Programs)",
-  websiteUrl: "https://niradhi.in",
+  websiteUrl: "https://paidinternship.in",
   signatoryName: "Director of Internships",
-  signatoryTitle: "Zybpyt Pvt. Ltd. (Niradhi)",
+  signatoryTitle: "Zypbyte Pvt. Ltd. (PaidInternship)",
   certificatePrefix: "NRD",
   offerLetterPrefix: "NRD-OL",
   social: {

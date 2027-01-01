@@ -5,7 +5,7 @@ import { BRAND } from "@/config/brand";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Read the Terms of Service for Niradhi virtual software internships, certificates, pricing, and student code of conduct.",
+    "Read the Terms of Service for PaidInternship virtual software internships, certificates, pricing, and student code of conduct.",
   alternates: { canonical: "/terms" },
 };
 

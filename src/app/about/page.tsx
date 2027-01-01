@@ -4,9 +4,9 @@ import { ArrowRight, Award, Code2, ShieldCheck, Users } from "lucide-react";
 import { BRAND } from "@/config/brand";
 
 export const metadata: Metadata = {
-  title: "About Niradhi — Practical Virtual Software Internships",
+  title: "About PaidInternship — Practical Virtual Software Internships",
   description:
-    "Learn how Niradhi (an initiative of Zybpyt Pvt. Ltd.) helps college students build real software projects with mentorship, mock interviews, and QR-verified certificates.",
+    "Learn how PaidInternship (an initiative of Zypbyte Pvt. Ltd.) helps college students build real software projects with mentorship, mock interviews, and QR-verified certificates.",
   alternates: { canonical: "/about" },
 };
 

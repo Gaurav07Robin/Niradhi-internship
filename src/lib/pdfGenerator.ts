@@ -293,7 +293,7 @@ export async function downloadOfferLetterPdf(enrollment: Enrollment): Promise<vo
   doc.setFontSize(10);
   doc.setTextColor(51, 65, 85);
   const bullets = [
-    "Complete the assigned software project milestones and submit your GitHub repository / demo link via the Niradhi Student Dashboard.",
+    "Complete the assigned software project milestones and submit your GitHub repository / demo link via the PaidInternship Student Dashboard.",
     "Maintain original work, clean code documentation, and professional communication during mentorship sessions and reviews.",
     "Upon successful project review and completion, you will be issued a QR-verifiable Completion Certificate authenticated on our public verification portal.",
   ];

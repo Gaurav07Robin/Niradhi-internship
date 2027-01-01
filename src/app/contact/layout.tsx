@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contact Niradhi Support",
+  title: "Contact PaidInternship Support",
   description:
-    "Get in touch with Niradhi support for internship registrations, batch dates, certificate verification, college partnerships, or mentorship queries.",
+    "Get in touch with PaidInternship support for internship registrations, batch dates, certificate verification, college partnerships, or mentorship queries.",
   alternates: { canonical: "/contact" },
 };
 

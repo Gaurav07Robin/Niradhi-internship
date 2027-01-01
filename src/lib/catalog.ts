@@ -503,10 +503,10 @@ export const INTERNSHIP_DOMAINS: InternshipDomain[] = [
 export const INITIAL_LIVE_SESSIONS: LiveSession[] = [
   {
     id: "sess-1",
-    title: "Orientation: How to Succeed in Your Niradhi Internship & Git Setup",
+    title: "Orientation: How to Succeed in Your PaidInternship Program & Git Setup",
     domainSlug: "all",
     domainLabel: "All Domains",
-    mentorName: "Niradhi Mentor Team",
+    mentorName: "PaidInternship Mentor Team",
     scheduledAt: "Every Saturday, 6:00 PM IST",
     durationMinutes: 60,
     meetLink: "https://meet.google.com/",
@@ -551,7 +551,7 @@ export const SAMPLE_CERTIFICATES: CertificateRecord[] = [
   {
     id: "NRD-2026-DEMO01",
     studentName: "Aarav Sharma",
-    email: "aarav.demo@niradhi.in",
+    email: "aarav.demo@paidinternship.in",
     college: "Sample Institute of Technology",
     domainSlug: "full-stack-web-development",
     domainTitle: "Full Stack Web Development",
@@ -563,13 +563,13 @@ export const SAMPLE_CERTIFICATES: CertificateRecord[] = [
     issueDate: "2026-12-05",
     grade: "A+",
     status: "valid",
-    issuedBy: "Niradhi (Zybpyt Pvt. Ltd.)",
+    issuedBy: "PaidInternship (Zypbyte Pvt. Ltd.)",
     createdAt: "2026-12-05T10:00:00.000Z",
   },
   {
     id: "NRD-2026-DEMO02",
     studentName: "Ananya Verma",
-    email: "ananya.demo@niradhi.in",
+    email: "ananya.demo@paidinternship.in",
     college: "National College of Engineering",
     domainSlug: "ai-machine-learning",
     domainTitle: "AI & Machine Learning",
@@ -581,7 +581,7 @@ export const SAMPLE_CERTIFICATES: CertificateRecord[] = [
     issueDate: "2026-12-04",
     grade: "A",
     status: "valid",
-    issuedBy: "Niradhi (Zybpyt Pvt. Ltd.)",
+    issuedBy: "PaidInternship (Zypbyte Pvt. Ltd.)",
     createdAt: "2026-12-04T10:00:00.000Z",
   },
 ];
@@ -592,7 +592,7 @@ export const TESTIMONIALS = [
     college: "B.Tech CSE, Pune",
     domain: "Full Stack Web Development",
     quote:
-      "Unlike sites that just email a PDF task, the weekly live code reviews at Niradhi actually helped me deploy my first Next.js + database project and explain it confidently in college viva.",
+      "Unlike sites that just email a PDF task, the weekly live code reviews at PaidInternship actually helped me deploy my first Next.js + database project and explain it confidently in college viva.",
   },
   {
     name: "Sneha Nair",
@@ -632,9 +632,9 @@ export const FAQS: FaqItem[] = [
       "₹499 includes your real-world project, Offer Letter, GitHub guidelines, and QR-verifiable Certificate. ₹999 includes everything in ₹499 plus resume building/review and a 1-on-1 mock interview. ₹1999 includes everything in ₹999 plus video on demand (recorded library), direct industry expert reach, and a signed LOR.",
   },
   {
-    question: "What organization runs Niradhi?",
+    question: "What organization runs PaidInternship?",
     answer:
-      "Niradhi is an initiative of Zybpyt Pvt. Ltd., dedicated to helping college students and early-career developers gain practical project experience and industry-ready skills.",
+      "PaidInternship is an initiative of Zypbyte Pvt. Ltd., dedicated to helping college students and early-career developers gain practical project experience and industry-ready skills.",
   },
   {
     question: "Can I submit this internship certificate to my college?",

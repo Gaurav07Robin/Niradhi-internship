@@ -5,7 +5,7 @@ import { BRAND } from "@/config/brand";
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy",
   description:
-    "Understand Niradhi's transparent refund, cancellation, and free batch transfer policy for software internship programs.",
+    "Understand PaidInternship's transparent refund, cancellation, and free batch transfer policy for software internship programs.",
   alternates: { canonical: "/refund" },
 };
 

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Verify Internship Certificate Online",
   description:
-    "Instantly verify any Niradhi software internship certificate online using its unique Certificate ID or QR code.",
+    "Instantly verify any PaidInternship software internship certificate online using its unique Certificate ID or QR code.",
   alternates: { canonical: "/verify" },
 };
 

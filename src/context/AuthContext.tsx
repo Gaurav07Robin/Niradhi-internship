@@ -261,7 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = async (): Promise<UserProfile> => {
     if (!isFirebaseConfigured) {
-      return signInDemoRole("student", "student.demo@niradhi.in", "Aarav Sharma");
+      return signInDemoRole("student", "student.demo@paidinternship.in", "Aarav Sharma");
     }
     const auth = getFirebaseAuth();
     if (!auth) throw new Error("Firebase Auth is not initialized.");
@@ -284,11 +284,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     customName?: string
   ): Promise<UserProfile> => {
     const email = (
-      customEmail || (role === "admin" ? "admin@niradhi.in" : "aarav.demo@niradhi.in")
+      customEmail || (role === "admin" ? "admin@paidinternship.in" : "aarav.demo@paidinternship.in")
     ).toLowerCase();
     const profile: UserProfile = {
       uid: role === "admin" ? "preview-admin" : "preview-student",
-      name: customName || (role === "admin" ? "Niradhi Admin" : "Aarav Sharma"),
+      name: customName || (role === "admin" ? "PaidInternship Admin" : "Aarav Sharma"),
       email,
       college: role === "student" ? "Sample Institute of Technology" : undefined,
       role,

@@ -67,7 +67,7 @@ export function buildReferralUrl(
   const normalized = normalizeReferralCode(code);
   const origin =
     originOverride ||
-    (typeof window !== "undefined" ? window.location.origin : "https://niradhi.in");
+    (typeof window !== "undefined" ? window.location.origin : "https://paidinternship.in");
   const cleanOrigin = origin.replace(/\/$/, "");
   if (!normalized) return `${cleanOrigin}${path}`;
   return `${cleanOrigin}${path}?ref=${encodeURIComponent(normalized)}`;

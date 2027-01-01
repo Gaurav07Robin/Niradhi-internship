@@ -43,7 +43,7 @@ const STEPS = [
   {
     num: "02",
     title: "Receive Your Offer Letter",
-    desc: "Get registered instantly and download your official Niradhi PDF Offer Letter from your student dashboard.",
+    desc: "Get registered instantly and download your official PaidInternship PDF Offer Letter from your student dashboard.",
     icon: FileText,
   },
   {
