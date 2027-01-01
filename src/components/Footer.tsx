@@ -24,7 +24,9 @@ export function Footer() {
             <div className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300">
               <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
               <span>
-                {BRAND.cin ? `${BRAND.legalName} (CIN: ${BRAND.cin})` : BRAND.legalName}
+                {BRAND.cin
+                  ? `${BRAND.legalName} (CIN: ${BRAND.cin})`
+                  : `Owned & Operated by ${BRAND.ownerName}`}
               </span>
             </div>
           </div>

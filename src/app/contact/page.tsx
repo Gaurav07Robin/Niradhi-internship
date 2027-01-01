@@ -98,7 +98,7 @@ export default function ContactPage() {
 
             {[
               { icon: MapPin, label: "Operations", value: BRAND.location },
-              { icon: MessageSquare, label: "Entity", value: BRAND.fullLegalLine },
+              { icon: MessageSquare, label: "Owner / Entity", value: BRAND.fullLegalLine },
             ].map((item) => {
               const Icon = item.icon;
               return (

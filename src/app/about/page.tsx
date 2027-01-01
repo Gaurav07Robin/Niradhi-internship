@@ -19,7 +19,7 @@ export default function AboutPage() {
             Bridging College Learning &amp; Real Software Engineering
           </h1>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">
-            {BRAND.name} is an initiative of <strong>{BRAND.legalName}</strong>.
+            {BRAND.name} is owned and operated by <strong>{BRAND.ownerName}</strong> ({BRAND.legalName}).
             We started {BRAND.name} because too many virtual internships hand students a PDF
             problem statement with zero teaching, zero code reviews, and unverifiable certificates.
           </p>
