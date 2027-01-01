@@ -13,7 +13,6 @@ import {
   Printer,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { load } from "@cashfreepayments/cashfree-js";
@@ -202,9 +201,7 @@ function PaymentStatusContent() {
         switch (data.verified_status) {
           case "PAID":
             setState("paid");
-            setMessage(
-              `₹${data.order_amount} payment confirmed and double-verified via Cashfree.`
-            );
+            setMessage(`Payment of ₹${data.order_amount} confirmed!`);
             break;
           case "PENDING":
             setState("pending");
@@ -391,23 +388,6 @@ function PaymentStatusContent() {
                 : "Payment Not Completed"}
             </h1>
             <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">{message}</p>
-
-            {state === "paid" && verification?.double_verified && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 border border-emerald-200">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Order Confirmed
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 border border-emerald-200">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Transaction Verified
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 border border-emerald-200">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Amount &amp; INR Matched
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Receipt Breakdown */}

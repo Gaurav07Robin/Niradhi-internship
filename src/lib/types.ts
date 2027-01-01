@@ -1,6 +1,6 @@
 export type DurationOption = "15 Days" | "1 Month" | "2 Months" | "3 Months";
 
-export type TierId = "certificate" | "project" | "comprehensive" | "demo";
+export type TierId = "certificate" | "project" | "comprehensive";
 
 export interface PricingTier {
   id: TierId;

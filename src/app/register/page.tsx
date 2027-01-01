@@ -58,9 +58,7 @@ function RegisterFormContent() {
   const processingRef = useRef(false);
 
   const initialDomain = searchParams.get("domain") || INTERNSHIP_DOMAINS[0].slug;
-  const rawTier = searchParams.get("tier") as TierId | null;
-  const isDemoQuery = searchParams.get("demo") === "1" || rawTier === "demo";
-  const initialTier: TierId = isDemoQuery ? "demo" : rawTier || "project";
+  const initialTier = (searchParams.get("tier") as TierId) || "project";
 
   const [studentName, setStudentName] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
@@ -74,9 +72,7 @@ function RegisterFormContent() {
     getDomainBySlug(initialDomain)?.slug ?? INTERNSHIP_DOMAINS[0].slug
   );
   const [tierId, setTierId] = useState<TierId>(
-    initialTier === "demo" || PRICING_TIERS.some((t) => t.id === initialTier)
-      ? initialTier
-      : "project"
+    PRICING_TIERS.some((t) => t.id === initialTier) ? initialTier : "project"
   );
   const duration: DurationOption = DEFAULT_DURATION;
   const [startDate, setStartDate] = useState("");
@@ -465,25 +461,6 @@ function RegisterFormContent() {
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-2.5 text-xs">
-                <span className="font-medium text-amber-800">
-                  {tierId === "demo"
-                    ? "₹1 Demo Test Order active — tests live Cashfree checkout & double verification."
-                    : "Testing the payment gateway? Try a real ₹1 demo order."}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTierId(tierId === "demo" ? "project" : "demo")}
-                  className={`rounded-lg px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
-                    tierId === "demo"
-                      ? "bg-amber-600 text-white hover:bg-amber-700"
-                      : "border border-amber-400 bg-white text-amber-800 hover:bg-amber-100"
-                  }`}
-                >
-                  {tierId === "demo" ? "Switch back to ₹999" : "Use ₹1 Demo Order"}
-                </button>
               </div>
             </div>
 

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { DEMO_TIER, INTERNSHIP_DOMAINS, PRICING_TIERS } from "./catalog";
+import { INTERNSHIP_DOMAINS, PRICING_TIERS } from "./catalog";
 import { BRAND } from "@/config/brand";
 
 export const CASHFREE_API_VERSION = "2023-08-01";
@@ -49,7 +49,6 @@ export function isValidEmail(email: string): boolean {
 }
 
 export function getAuthoritativeTier(tierId: string) {
-  if (tierId === "demo") return DEMO_TIER;
   return PRICING_TIERS.find((t) => t.id === tierId) || null;
 }
 

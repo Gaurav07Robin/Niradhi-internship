@@ -647,27 +647,7 @@ export function getDomainBySlug(slug: string): InternshipDomain | undefined {
   return INTERNSHIP_DOMAINS.find((d) => d.slug === slug);
 }
 
-export const DEMO_TIER: PricingTier = {
-  id: "demo",
-  name: "Demo Test Order",
-  badge: "Test Only",
-  tagline: "₹1 live payment gateway verification order (test use only).",
-  originalPrice: 1,
-  price: 1,
-  includesMentorship: false,
-  includesLiveClasses: false,
-  includesReportKit: false,
-  includesLor: false,
-  features: [
-    "Tests real Cashfree ₹1 checkout end-to-end",
-    "Runs full double verification on return",
-    "Generates sample receipt & Offer Letter PDF",
-  ],
-  ctaLabel: "Pay ₹1 Demo",
-};
-
 export function getTierById(id: string): PricingTier {
-  if (id === "demo") return DEMO_TIER;
   return PRICING_TIERS.find((t) => t.id === id) ?? PRICING_TIERS[1];
 }
 
