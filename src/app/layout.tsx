@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { PreferencesProvider } from "@/context/PreferencesContext";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { PreviewModeBanner } from "@/components/PreviewModeBanner";
+import { ReferralTracker } from "@/components/ReferralTracker";
 import { BRAND } from "@/config/brand";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -115,9 +117,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem("niradhi_theme")==="dark"){document.documentElement.classList.add("dark")}}catch(e){}})();`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
@@ -126,14 +134,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        <AuthProvider>
-          <PreviewModeBanner />
-          <Suspense fallback={<div className="h-16 border-b border-slate-200 bg-white" />}>
-            <Navbar />
-          </Suspense>
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </AuthProvider>
+        <PreferencesProvider>
+          <AuthProvider>
+            <Suspense fallback={null}>
+              <ReferralTracker />
+            </Suspense>
+            <PreviewModeBanner />
+            <Suspense fallback={<div className="h-16 border-b border-slate-200 bg-white" />}>
+              <Navbar />
+            </Suspense>
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </AuthProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

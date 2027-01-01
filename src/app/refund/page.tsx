@@ -24,7 +24,8 @@ export default function RefundPage() {
 
         <p>
           We want every student to have a transparent and fair experience with{" "}
-          <strong>{BRAND.name}</strong>. All internship packages are priced in Indian Rupees (INR, ₹).
+          <strong>{BRAND.name}</strong>. All internship packages are priced in Indian Rupees (INR, ₹)
+          and processed securely via Cashfree Payments.
         </p>
 
         <section className="space-y-2">

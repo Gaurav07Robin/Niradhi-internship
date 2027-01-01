@@ -4,7 +4,7 @@ import { formatReadableDate } from "@/lib/catalog";
 
 export function OfferLetterPreview({ enrollment }: { enrollment: Enrollment }) {
   return (
-    <div className="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg print:shadow-none">
+    <div className="print-light mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg print:shadow-none">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-6 py-5 text-white border-b-4 border-indigo-600">
         <div>

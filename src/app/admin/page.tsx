@@ -5,12 +5,15 @@ import Link from "next/link";
 import {
   Award,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   FileText,
+  Link2,
   Loader2,
   Mail,
   Plus,
+  Share2,
   Shield,
   Trash2,
   Users,
@@ -20,15 +23,21 @@ import { useAuth } from "@/context/AuthContext";
 import {
   createCertificate,
   deleteLiveSession,
+  deleteReferrer,
+  incrementReferrerCounter,
   listCertificates,
   listContactMessages,
   listEnrollments,
   listLiveSessions,
+  listReferrers,
   saveLiveSession,
+  saveReferrer,
   updateCertificateStatus,
   updateContactMessageStatus,
   updateEnrollment,
+  updateReferrer,
 } from "@/lib/dataService";
+import { buildReferralUrl, normalizeReferralCode } from "@/lib/referral";
 import {
   INTERNSHIP_DOMAINS,
   PRICING_TIERS,
@@ -46,10 +55,17 @@ import {
   Enrollment,
   EnrollmentStatus,
   LiveSession,
+  Referrer,
 } from "@/lib/types";
 import { BRAND } from "@/config/brand";
 
-type AdminTab = "enrollments" | "generator" | "certificates" | "sessions" | "messages";
+type AdminTab =
+  | "enrollments"
+  | "referrals"
+  | "generator"
+  | "certificates"
+  | "sessions"
+  | "messages";
 
 export default function AdminDashboardPage() {
   const { user, isAdmin, loading: authLoading } = useAuth();
@@ -57,10 +73,20 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [referrers, setReferrers] = useState<Referrer[]>([]);
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [sessions, setSessions] = useState<LiveSession[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [toast, setToast] = useState("");
+
+  // Referral form state
+  const [refName, setRefName] = useState("");
+  const [refCode, setRefCode] = useState("");
+  const [refRole, setRefRole] = useState("Employee");
+  const [refEmail, setRefEmail] = useState("");
+  const [refPhone, setRefPhone] = useState("");
+  const [refBonus, setRefBonus] = useState("100");
+  const [refBusy, setRefBusy] = useState(false);
 
   // Generator form state
   const [genMode, setGenMode] = useState<"certificate" | "offer">("certificate");
@@ -88,6 +114,11 @@ export default function AdminDashboardPage() {
   // Feedback inputs map
   const [feedbackMap, setFeedbackMap] = useState<Record<string, string>>({});
 
+  // Enrollment search / filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "pending" | "submitted" | "completed">("all");
+  const [syncingRefs, setSyncingRefs] = useState(false);
+
   const flash = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(""), 4000);
@@ -100,16 +131,18 @@ export default function AdminDashboardPage() {
     }
     setLoading(true);
     try {
-      const [e, c, s, m] = await Promise.all([
-        listEnrollments(),
-        listCertificates(),
-        listLiveSessions(),
-        listContactMessages(),
+      const [e, c, s, m, r] = await Promise.all([
+        listEnrollments().catch(() => [] as Enrollment[]),
+        listCertificates().catch(() => [] as CertificateRecord[]),
+        listLiveSessions().catch(() => [] as LiveSession[]),
+        listContactMessages().catch(() => [] as ContactMessage[]),
+        listReferrers().catch(() => [] as Referrer[]),
       ]);
       setEnrollments(e);
       setCertificates(c);
       setSessions(s);
       setMessages(m);
+      setReferrers(r);
       const fMap: Record<string, string> = {};
       e.forEach((item) => {
         fMap[item.id] = item.mentorFeedback || "";
@@ -290,33 +323,125 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const isSuccessfulEnrollment = (e: Enrollment) =>
+    e.paymentStatus === "paid" ||
+    e.status === "approved" ||
+    e.status === "in_progress" ||
+    e.status === "submitted" ||
+    e.status === "completed";
+
+  const paidEnrollmentsCount = enrollments.filter(isSuccessfulEnrollment).length;
+  const totalSuccessReferralsCount = enrollments.filter(
+    (e) => Boolean(normalizeReferralCode(e.referralCode)) && isSuccessfulEnrollment(e)
+  ).length;
+  const totalAdminBonusPayable = referrers.reduce((sum, r) => {
+    const count = enrollments.filter(
+      (e) =>
+        normalizeReferralCode(e.referralCode) === r.code && isSuccessfulEnrollment(e)
+    ).length;
+    return sum + count * (r.bonusPerReferral || 0);
+  }, 0);
+
+  const filteredEnrollments = enrollments.filter((enr) => {
+    const matchesStatus =
+      statusFilter === "all"
+        ? true
+        : statusFilter === "paid"
+        ? isSuccessfulEnrollment(enr)
+        : statusFilter === "pending"
+        ? !isSuccessfulEnrollment(enr) && enr.status !== "rejected"
+        : enr.status === statusFilter;
+
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      enr.studentName.toLowerCase().includes(q) ||
+      enr.email.toLowerCase().includes(q) ||
+      enr.college.toLowerCase().includes(q) ||
+      enr.domainTitle.toLowerCase().includes(q) ||
+      (enr.referralCode || "").toLowerCase().includes(q) ||
+      enr.id.toLowerCase().includes(q);
+
+    return matchesStatus && matchesQuery;
+  });
+
+  const handleSyncReferralCounts = async () => {
+    setSyncingRefs(true);
+    try {
+      await Promise.all(
+        referrers.map((r) => {
+          const matching = enrollments.filter(
+            (e) => normalizeReferralCode(e.referralCode) === r.code
+          );
+          return updateReferrer(r.code, {
+            totalReferrals: matching.length,
+            successfulReferrals: matching.filter(isSuccessfulEnrollment).length,
+          });
+        })
+      );
+      flash("Synced total & successful referral counts to /refer.");
+      await loadAll();
+    } finally {
+      setSyncingRefs(false);
+    }
+  };
+
   return (
-    <div className="bg-slate-50 py-6">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-900 p-6 text-white">
+    <div className="bg-slate-50 py-6 sm:py-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Minimal Clean Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-              {BRAND.name} Admin Console
+            <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600">
+              {BRAND.name} Admin
             </p>
-            <h1 className="mt-1 text-2xl font-extrabold">Operations &amp; Document Generator</h1>
-            <p className="text-xs text-slate-300 mt-1">Signed in as {user.email}</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+              Operations Dashboard
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">{user.email}</p>
           </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-xl bg-slate-800 px-4 py-2.5">
-              <p className="text-lg font-extrabold">{enrollments.length}</p>
-              <p className="text-[10px] text-slate-400">Enrollments</p>
-            </div>
-            <div className="rounded-xl bg-slate-800 px-4 py-2.5">
-              <p className="text-lg font-extrabold text-emerald-400">{certificates.length}</p>
-              <p className="text-[10px] text-slate-400">Certificates</p>
-            </div>
-            <div className="rounded-xl bg-slate-800 px-4 py-2.5">
-              <p className="text-lg font-extrabold text-indigo-300">
-                {messages.filter((m) => m.status === "new").length}
-              </p>
-              <p className="text-[10px] text-slate-400">New Inquiries</p>
-            </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/refer"
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+            >
+              Open /refer
+            </Link>
+            <button
+              onClick={() => void handleSyncReferralCounts()}
+              disabled={syncingRefs}
+              className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 transition disabled:opacity-60 cursor-pointer"
+            >
+              {syncingRefs ? "Syncing..." : "Sync Referrals"}
+            </button>
+          </div>
+        </div>
+
+        {/* Minimal 5-Stat Strip */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-xs font-medium text-slate-500">Enrollments</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900">{enrollments.length}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-xs font-medium text-slate-500">Paid Students</p>
+            <p className="mt-1 text-2xl font-extrabold text-emerald-600">{paidEnrollmentsCount}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-xs font-medium text-slate-500">Certificates</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900">{certificates.length}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-xs font-medium text-slate-500">Successful Ref.</p>
+            <p className="mt-1 text-2xl font-extrabold text-indigo-600">
+              {totalSuccessReferralsCount}
+            </p>
+          </div>
+          <div className="col-span-2 sm:col-span-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs">
+            <p className="text-xs font-bold text-emerald-800">Bonus Payable</p>
+            <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+              ₹{totalAdminBonusPayable}
+            </p>
           </div>
         </div>
 
@@ -332,6 +457,7 @@ export default function AdminDashboardPage() {
           {(
             [
               { id: "enrollments", label: "Enrollments & Reviews", icon: Users },
+              { id: "referrals", label: "Referrals & Bonuses", icon: Link2 },
               { id: "generator", label: "Certificate / Offer Letter Generator", icon: FileText },
               { id: "certificates", label: "Issued Certificates", icon: Award },
               { id: "sessions", label: "Live Classes", icon: Video },
@@ -359,16 +485,48 @@ export default function AdminDashboardPage() {
         {/* Tab: Enrollments */}
         {tab === "enrollments" && (
           <div className="space-y-4">
-            {enrollments.length === 0 ? (
+            {/* Search & Filter Toolbar */}
+            <div className="flex flex-col sm:flex-row gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by name, email, college, domain, ID, or referral code..."
+                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {(["all", "paid", "pending", "submitted", "completed"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setStatusFilter(f)}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-bold capitalize transition cursor-pointer ${
+                      statusFilter === f
+                        ? "bg-slate-900 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredEnrollments.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
-                No registrations yet. Submit one on{" "}
-                <Link href="/register" className="font-bold text-indigo-600 hover:underline">
-                  /register
-                </Link>{" "}
-                to test the full workflow.
+                {enrollments.length === 0 ? (
+                  <>
+                    No registrations yet. Submit one on{" "}
+                    <Link href="/register" className="font-bold text-indigo-600 hover:underline">
+                      /register
+                    </Link>{" "}
+                    to test the full workflow.
+                  </>
+                ) : (
+                  "No enrollments match your current search or filter."
+                )}
               </div>
             ) : (
-              enrollments.map((enr) => (
+              filteredEnrollments.map((enr) => (
                 <div
                   key={enr.id}
                   className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
@@ -382,9 +540,27 @@ export default function AdminDashboardPage() {
                         <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 capitalize">
                           {enr.status.replace("_", " ")}
                         </span>
-                        <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                          ₹{enr.priceQuoted} • No online payment
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                            enr.paymentStatus === "paid"
+                              ? "text-emerald-700 bg-emerald-50"
+                              : enr.paymentStatus === "failed"
+                              ? "text-rose-700 bg-rose-50"
+                              : "text-amber-700 bg-amber-50"
+                          }`}
+                        >
+                          ₹{enr.priceQuoted} •{" "}
+                          {enr.paymentStatus === "paid"
+                            ? "Paid"
+                            : enr.paymentStatus === "failed"
+                            ? "Payment Failed"
+                            : "Payment Pending"}
                         </span>
+                        {enr.referralCode && (
+                          <span className="font-mono text-[11px] font-bold text-violet-700 bg-violet-50 px-2.5 py-0.5 rounded-full border border-violet-200">
+                            Ref: {enr.referralCode}
+                          </span>
+                        )}
                       </div>
                       <h3 className="mt-1.5 text-base font-bold text-slate-900">
                         {enr.studentName} — {enr.domainTitle}
@@ -463,6 +639,341 @@ export default function AdminDashboardPage() {
             )}
           </div>
         )}
+
+        {/* Tab: Referrals & Employee Bonuses */}
+        {tab === "referrals" && (() => {
+          const candidatesByCode = new Map<string, Enrollment[]>();
+
+          for (const enr of enrollments) {
+            const code = normalizeReferralCode(enr.referralCode);
+            if (!code) continue;
+            const list = candidatesByCode.get(code) || [];
+            list.push(enr);
+            candidatesByCode.set(code, list);
+          }
+
+          const totalRefRegs = Array.from(candidatesByCode.values()).reduce(
+            (sum, list) => sum + list.length,
+            0
+          );
+          const totalPaidRegs = Array.from(candidatesByCode.values()).reduce(
+            (sum, list) => sum + list.filter(isSuccessfulEnrollment).length,
+            0
+          );
+          const totalBonusPayable = referrers.reduce((sum, r) => {
+            const list = candidatesByCode.get(r.code) || [];
+            return sum + list.filter(isSuccessfulEnrollment).length * (r.bonusPerReferral || 0);
+          }, 0);
+
+          const handleCreateReferrer = async (e: React.FormEvent) => {
+            e.preventDefault();
+            if (!refName.trim()) return;
+            const autoCode =
+              normalizeReferralCode(refCode) ||
+              normalizeReferralCode(
+                `${refName.split(/\s+/)[0] || "EMP"}${Math.floor(10 + Math.random() * 89)}`
+              );
+            if (!autoCode) return;
+
+            setRefBusy(true);
+            try {
+              const bonusNum = Math.max(0, Number(refBonus) || 0);
+              const existing = referrers.find((r) => r.code === autoCode);
+              const matching = candidatesByCode.get(autoCode) || [];
+              await saveReferrer({
+                id: autoCode,
+                code: autoCode,
+                name: refName.trim(),
+                role: refRole.trim() || "Employee",
+                ...(refEmail.trim() ? { email: refEmail.trim().toLowerCase() } : {}),
+                ...(refPhone.trim() ? { phone: refPhone.trim() } : {}),
+                bonusPerReferral: bonusNum,
+                clicks: existing?.clicks || 0,
+                shares: existing?.shares || 0,
+                totalReferrals: matching.length,
+                successfulReferrals: matching.filter(isSuccessfulEnrollment).length,
+                active: true,
+                createdAt: existing?.createdAt || new Date().toISOString(),
+              });
+              setRefName("");
+              setRefCode("");
+              setRefEmail("");
+              setRefPhone("");
+              flash(`Referral code ${autoCode} saved for ${refName.trim()}.`);
+              await loadAll();
+            } finally {
+              setRefBusy(false);
+            }
+          };
+
+          const handleCopyRefLink = async (r: Referrer) => {
+            const url = buildReferralUrl(r.code, "/register");
+            try {
+              await navigator.clipboard.writeText(url);
+              await incrementReferrerCounter(r.code, "shares").catch(() => {});
+              flash(`Copied link for ${r.name}`);
+            } catch {
+              flash(`Referral link: ${url}`);
+            }
+          };
+
+          const handleShareWhatsApp = async (r: Referrer) => {
+            const url = buildReferralUrl(r.code, "/register");
+            const msg = encodeURIComponent(
+              `Join ${BRAND.name}'s practical software internship (starts at ₹499) with real projects, Offer Letter & QR-verified certificate!\nRegister here: ${url}`
+            );
+            await incrementReferrerCounter(r.code, "shares").catch(() => {});
+            window.open(`https://wa.me/?text=${msg}`, "_blank", "noopener,noreferrer");
+          };
+
+          return (
+            <div className="space-y-6">
+              {/* Minimal 3-KPI Strip */}
+              <div className="grid gap-3 grid-cols-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs text-center sm:text-left">
+                  <p className="text-xs font-medium text-slate-500">Total Referrals</p>
+                  <p className="mt-1 text-2xl font-extrabold text-slate-900">{totalRefRegs}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs text-center sm:text-left">
+                  <p className="text-xs font-medium text-slate-500">Successful Referrals</p>
+                  <p className="mt-1 text-2xl font-extrabold text-emerald-600">{totalPaidRegs}</p>
+                </div>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs text-center sm:text-left">
+                  <p className="text-xs font-bold text-emerald-800">Bonus Payable</p>
+                  <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+                    ₹{totalBonusPayable}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-12 items-start">
+                {/* Create Employee Referrer Form */}
+                <form
+                  onSubmit={handleCreateReferrer}
+                  className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3"
+                >
+                  <h2 className="text-sm font-bold text-slate-900">Add Employee / Referrer</h2>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600">
+                      Full Name *
+                    </label>
+                    <input
+                      required
+                      value={refName}
+                      onChange={(e) => setRefName(e.target.value)}
+                      placeholder="e.g. Rahul Verma"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600">
+                        Code (auto if blank)
+                      </label>
+                      <input
+                        value={refCode}
+                        onChange={(e) => setRefCode(e.target.value.toUpperCase())}
+                        placeholder="RAHUL26"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono uppercase outline-none focus:border-indigo-500 focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600">
+                        Bonus / Ref (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        required
+                        value={refBonus}
+                        onChange={(e) => setRefBonus(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                  <select
+                    value={refRole}
+                    onChange={(e) => setRefRole(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium"
+                  >
+                    <option>Employee</option>
+                    <option>Campus Ambassador</option>
+                    <option>Partner</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={refBusy}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create Referral Link
+                  </button>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Employees can open{" "}
+                    <Link href="/refer" className="font-bold text-indigo-600 hover:underline">
+                      /refer
+                    </Link>{" "}
+                    to share their link and check total &amp; successful referrals.
+                  </p>
+                </form>
+
+                {/* Referrers Performance List + Referred Candidates */}
+                <div className="lg:col-span-8 space-y-4">
+                  {referrers.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
+                      No employee referrers added yet.
+                    </div>
+                  ) : (
+                    referrers.map((r) => {
+                      const candidates = candidatesByCode.get(r.code) || [];
+                      const paidCount = candidates.filter(isSuccessfulEnrollment).length;
+                      const bonusEarned = paidCount * (r.bonusPerReferral || 0);
+
+                      return (
+                        <div
+                          key={r.code}
+                          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-base font-bold text-slate-900">{r.name}</h3>
+                                <span className="font-mono text-[11px] font-bold rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-700 border border-indigo-200">
+                                  {r.code}
+                                </span>
+                                <span className="text-[11px] font-medium text-slate-500">
+                                  {r.role}
+                                </span>
+                              </div>
+                              <p className="mt-1 font-mono text-[11px] text-slate-500 break-all">
+                                {buildReferralUrl(r.code, "/register")}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={async () => {
+                                  await updateReferrer(r.code, { active: !r.active });
+                                  await loadAll();
+                                }}
+                                className={`rounded-full px-3 py-1 text-[11px] font-bold cursor-pointer ${
+                                  r.active
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-slate-200 text-slate-600"
+                                }`}
+                              >
+                                {r.active ? "Active" : "Paused"}
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  await deleteReferrer(r.code);
+                                  flash(`Removed referrer ${r.code}.`);
+                                  await loadAll();
+                                }}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                                title="Delete referrer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Strictly Total Referrals, Successful Referrals & Bonus */}
+                          <div className="grid grid-cols-3 gap-2.5 text-center">
+                            <div className="rounded-xl bg-slate-50 p-3">
+                              <p className="text-lg font-extrabold text-slate-900">
+                                {candidates.length}
+                              </p>
+                              <p className="text-[11px] font-medium text-slate-500">
+                                Total Referrals
+                              </p>
+                            </div>
+                            <div className="rounded-xl bg-emerald-50 p-3">
+                              <p className="text-lg font-extrabold text-emerald-700">
+                                {paidCount}
+                              </p>
+                              <p className="text-[11px] font-medium text-emerald-700">
+                                Successful
+                              </p>
+                            </div>
+                            <div className="rounded-xl bg-emerald-600 p-3 text-white">
+                              <p className="text-lg font-extrabold">₹{bonusEarned}</p>
+                              <p className="text-[11px] text-emerald-100">
+                                @₹{r.bonusPerReferral}/ref
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Referred Candidates Section */}
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              Referred Candidates ({candidates.length})
+                            </p>
+                            {candidates.length === 0 ? (
+                              <p className="text-xs text-slate-500">
+                                No candidates registered using this code yet.
+                              </p>
+                            ) : (
+                              <div className="divide-y divide-slate-200/70">
+                                {candidates.map((cand) => {
+                                  const paid = isSuccessfulEnrollment(cand);
+                                  return (
+                                    <div
+                                      key={cand.id}
+                                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
+                                    >
+                                      <div>
+                                        <span className="font-bold text-slate-900">
+                                          {cand.studentName}
+                                        </span>
+                                        <span className="text-slate-500">
+                                          {" "}
+                                          — {cand.domainTitle} (₹{cand.priceQuoted})
+                                        </span>
+                                      </div>
+                                      <span
+                                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                          paid
+                                            ? "bg-emerald-100 text-emerald-700"
+                                            : "bg-amber-100 text-amber-800"
+                                        }`}
+                                      >
+                                        {paid ? "Paid" : "Pending"}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyRefLink(r)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy Link
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleShareWhatsApp(r)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                            >
+                              <Share2 className="h-3.5 w-3.5" />
+                              Share WhatsApp
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Tab: Standalone Generator */}
         {tab === "generator" && (

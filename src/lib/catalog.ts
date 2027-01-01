@@ -612,9 +612,9 @@ export const TESTIMONIALS = [
 
 export const FAQS: FaqItem[] = [
   {
-    question: "How does registration work right now?",
+    question: "How does registration and payment work?",
     answer:
-      "Sign in or create your account, choose your internship domain and package (₹499, ₹999, or ₹1999), and submit your details. Your registration is saved immediately in your Student Dashboard, and our team contacts you via email or WhatsApp to confirm onboarding.",
+      "Select your internship domain and package (₹499, ₹999, or ₹1999), fill in your details, and pay securely via Cashfree Payments (UPI, cards, netbanking, or wallets) — no account login required. Every payment is double-verified before confirming your seat and unlocking your Offer Letter PDF.",
   },
   {
     question: "How do the Offer Letter and QR-verifiable Certificate work?",
@@ -647,7 +647,27 @@ export function getDomainBySlug(slug: string): InternshipDomain | undefined {
   return INTERNSHIP_DOMAINS.find((d) => d.slug === slug);
 }
 
+export const DEMO_TIER: PricingTier = {
+  id: "demo",
+  name: "Demo Test Order",
+  badge: "Test Only",
+  tagline: "₹1 live payment gateway verification order (test use only).",
+  originalPrice: 1,
+  price: 1,
+  includesMentorship: false,
+  includesLiveClasses: false,
+  includesReportKit: false,
+  includesLor: false,
+  features: [
+    "Tests real Cashfree ₹1 checkout end-to-end",
+    "Runs full double verification on return",
+    "Generates sample receipt & Offer Letter PDF",
+  ],
+  ctaLabel: "Pay ₹1 Demo",
+};
+
 export function getTierById(id: string): PricingTier {
+  if (id === "demo") return DEMO_TIER;
   return PRICING_TIERS.find((t) => t.id === id) ?? PRICING_TIERS[1];
 }
 

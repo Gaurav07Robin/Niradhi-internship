@@ -1,5 +1,77 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: certificates/{certId}
+//   - Public get by ID for verification; admin-only list/create/update/delete.
+//
+// Collection: users/{userId}
+//   - Owner or admin read; owner create (student role unless admin email);
+//     owner update (role immutable); admin update/delete.
+//
+// Collection: enrollments/{enrollmentId}
+//   Document ID: ENR-<base36 timestamp>
+//   Fields:
+//     - id: string (required, matches doc ID, 1..64 chars)
+//     - userId: string (optional, must match request.auth.uid if set on create)
+//     - studentName: string (required, 1..120 chars)
+//     - email: string (required, valid email, <=254 chars)
+//     - phone: string (required, 5..25 chars)
+//     - college: string (required, 1..200 chars)
+//     - degree: string (required, 0..120 chars)
+//     - semester: string (optional, 0..60 chars)
+//     - domainSlug: string (required, 1..80 chars)
+//     - domainTitle: string (required, 1..150 chars)
+//     - tierId: string (required, 'certificate'|'project'|'comprehensive')
+//     - tierName: string (required, 1..100 chars)
+//     - duration: string (required, '15 Days'|'1 Month'|'2 Months'|'3 Months')
+//     - priceQuoted: number (required, 0..1000000)
+//     - startDate: string (required, 1..40 chars)
+//     - endDate: string (required, 1..40 chars)
+//     - status: string (required, 'pending' on non-admin create)
+//     - paymentNote: string (required, <=500 chars)
+//     - paymentStatus: string (optional, 'pending' on non-admin create)
+//     - cashfreeOrderId: string (admin-only)
+//     - paidAt: string (admin-only)
+//     - offerLetterId: string (required, 1..64 chars)
+//     - assignedProjectTitle: string (required, 1..200 chars)
+//     - githubRepoUrl: string (student submission update, <=500 chars)
+//     - liveDemoUrl: string (student submission update, <=500 chars)
+//     - submissionNotes: string (student submission update, <=2000 chars)
+//     - submittedAt: string (student submission update, <=40 chars)
+//     - mentorFeedback: string (admin-only)
+//     - certificateId: string (admin-only)
+//     - referralCode: string (optional, ^[A-Z0-9_-]{1,24}$, immutable for non-admins)
+//     - createdAt: string (required, ISO timestamp string, <=40 chars)
+//     - updatedAt: string (required, ISO timestamp string, <=40 chars)
+//
+// Collection: liveSessions/{sessionId}
+//   - Public read; admin-only write.
+//
+// Collection: contactMessages/{messageId}
+//   - Public create; admin-only read/update/delete.
+//
+// Collection: referrers/{code}
+//   Document ID: Normalized uppercase code (^[A-Z0-9_-]{1,24}$)
+//   Fields:
+//     - id: string (required, matches doc ID, 1..24 chars)
+//     - code: string (required, matches doc ID, ^[A-Z0-9_-]{1,24}$, immutable)
+//     - name: string (required, 1..100 chars)
+//     - role: string (required, 1..80 chars)
+//     - email: string (optional, valid email or empty, <=254 chars)
+//       NOTE: Because `get` is public, avoid storing private PII here if not intended for lookup.
+//     - phone: string (optional, <=25 chars)
+//       NOTE: Because `get` is public, avoid storing private PII here if not intended for lookup.
+//     - bonusPerReferral: number (required, 0..100000)
+//     - clicks: int (required, >=0; public atomic +1 allowed only when active == true)
+//     - shares: int (required, >=0; public atomic +1 allowed only when active == true)
+//     - active: bool (required)
+//     - createdAt: string (required, ISO timestamp string, <=40 chars, immutable)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() {
@@ -8,9 +80,9 @@ service cloud.firestore {
 
     function isAdminEmail() {
       return isSignedIn() && request.auth.token.email in [
-        'admin@niradhi.in'
-        // Add your own admin email(s) here too, e.g.:
-        // , 'founder@niradhi.in'
+        'admin@niradhi.in',
+        'royshilwant@gmail.com',
+        'gauravrobin2000415@gmail.com'
       ];
     }
 
@@ -20,6 +92,114 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
       );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() > 0 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidReferralCode(code) {
+      return code is string && code.matches("^[A-Z0-9_-]{1,24}$");
+    }
+
+    function isValidReferrer(data, docId) {
+      return hasOnlyAllowedFields([
+          'id', 'code', 'name', 'role', 'email', 'phone',
+          'bonusPerReferral', 'clicks', 'shares', 'active', 'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'code', 'name', 'role',
+          'bonusPerReferral', 'clicks', 'shares', 'active', 'createdAt'
+        ]) &&
+        data.id is string && data.id == docId && isValidReferralCode(data.id) &&
+        data.code is string && data.code == docId && isValidReferralCode(data.code) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+        data.role is string && data.role.size() > 0 && data.role.size() <= 80 &&
+        (!('email' in data) || (data.email is string && (data.email == '' || isValidEmail(data.email)))) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 25)) &&
+        data.bonusPerReferral is number && data.bonusPerReferral >= 0 && data.bonusPerReferral <= 100000 &&
+        data.clicks is int && data.clicks >= 0 &&
+        data.shares is int && data.shares >= 0 &&
+        data.active is bool &&
+        isValidDateString(data.createdAt);
+    }
+
+    function isValidReferrerCounterUpdate(field) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field]) &&
+        resource.data.active == true &&
+        resource.data[field] is int &&
+        request.resource.data[field] is int &&
+        request.resource.data[field] == resource.data[field] + 1;
+    }
+
+    function isValidEnrollmentCreate(data, enrollmentId) {
+      return hasOnlyAllowedFields([
+          'id', 'userId', 'studentName', 'email', 'phone', 'college', 'degree',
+          'semester', 'domainSlug', 'domainTitle', 'tierId', 'tierName',
+          'duration', 'priceQuoted', 'startDate', 'endDate', 'status',
+          'paymentNote', 'paymentStatus', 'offerLetterId', 'assignedProjectTitle',
+          'referralCode', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'studentName', 'email', 'phone', 'college', 'degree',
+          'domainSlug', 'domainTitle', 'tierId', 'tierName', 'duration',
+          'priceQuoted', 'startDate', 'endDate', 'status', 'paymentNote',
+          'offerLetterId', 'assignedProjectTitle', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == enrollmentId && data.id.size() > 0 && data.id.size() <= 64 &&
+        (!('userId' in data) || (isSignedIn() && data.userId == request.auth.uid)) &&
+        data.studentName is string && data.studentName.size() > 0 && data.studentName.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 25 &&
+        data.college is string && data.college.size() > 0 && data.college.size() <= 200 &&
+        data.degree is string && data.degree.size() <= 120 &&
+        (!('semester' in data) || (data.semester is string && data.semester.size() <= 60)) &&
+        data.domainSlug is string && data.domainSlug.size() > 0 && data.domainSlug.size() <= 80 &&
+        data.domainTitle is string && data.domainTitle.size() > 0 && data.domainTitle.size() <= 150 &&
+        data.tierId in ['certificate', 'project', 'comprehensive'] &&
+        data.tierName is string && data.tierName.size() > 0 && data.tierName.size() <= 100 &&
+        data.duration in ['15 Days', '1 Month', '2 Months', '3 Months'] &&
+        data.priceQuoted is number && data.priceQuoted >= 0 && data.priceQuoted <= 1000000 &&
+        data.startDate is string && data.startDate.size() > 0 && data.startDate.size() <= 40 &&
+        data.endDate is string && data.endDate.size() > 0 && data.endDate.size() <= 40 &&
+        data.status == 'pending' &&
+        data.paymentNote is string && data.paymentNote.size() <= 500 &&
+        (!('paymentStatus' in data) || data.paymentStatus == 'pending') &&
+        data.offerLetterId is string && data.offerLetterId.size() > 0 && data.offerLetterId.size() <= 64 &&
+        data.assignedProjectTitle is string && data.assignedProjectTitle.size() > 0 && data.assignedProjectTitle.size() <= 200 &&
+        (!('referralCode' in data) || isValidReferralCode(data.referralCode)) &&
+        isValidDateString(data.createdAt) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    function isValidEnrollmentSubmission(data) {
+      return (!('githubRepoUrl' in data) || (data.githubRepoUrl is string && data.githubRepoUrl.size() <= 500)) &&
+        (!('liveDemoUrl' in data) || (data.liveDemoUrl is string && data.liveDemoUrl.size() <= 500)) &&
+        (!('submissionNotes' in data) || (data.submissionNotes is string && data.submissionNotes.size() <= 2000)) &&
+        (!('submittedAt' in data) || isValidDateString(data.submittedAt)) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
     }
 
     // Public certificate verification: anyone can look up a single certificate by ID
@@ -45,20 +225,30 @@ service cloud.firestore {
 
     // Enrollments: public registration allowed; students see/update their own submission; admins manage all
     match /enrollments/{enrollmentId} {
-      allow create: if true;
+      allow create: if isAdmin() || isValidEnrollmentCreate(request.resource.data, enrollmentId);
       allow read: if isAdmin() || (
         isSignedIn() && (
-          resource.data.userId == request.auth.uid ||
-          resource.data.email == request.auth.token.email
+          ('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+          ('email' in resource.data && resource.data.email == request.auth.token.email)
         )
       );
       allow update: if isAdmin() || (
         isSignedIn() && (
-          resource.data.userId == request.auth.uid ||
-          resource.data.email == request.auth.token.email
+          ('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+          ('email' in resource.data && resource.data.email == request.auth.token.email)
         ) &&
-        request.resource.data.status in ['submitted', resource.data.status] &&
-        request.resource.data.certificateId == resource.data.certificateId
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'githubRepoUrl', 'liveDemoUrl', 'submissionNotes',
+          'submittedAt', 'status', 'updatedAt'
+        ]) &&
+        (
+          request.resource.data.status == resource.data.status ||
+          (
+            request.resource.data.status == 'submitted' &&
+            resource.data.status in ['pending', 'approved', 'in_progress', 'submitted']
+          )
+        ) &&
+        isValidEnrollmentSubmission(request.resource.data)
       );
       allow delete: if isAdmin();
     }
@@ -73,6 +263,23 @@ service cloud.firestore {
     match /contactMessages/{messageId} {
       allow create: if true;
       allow read, update, delete: if isAdmin();
+    }
+
+    // Employee referral tracking: single-code lookup is public; admin manages records;
+    // active referrers allow atomic +1 updates to clicks or shares only.
+    match /referrers/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidReferrer(request.resource.data, code);
+      allow update: if (
+        isAdmin() &&
+        isValidReferrer(request.resource.data, code) &&
+        request.resource.data.code == resource.data.code &&
+        request.resource.data.createdAt == resource.data.createdAt
+      ) ||
+      isValidReferrerCounterUpdate('clicks') ||
+      isValidReferrerCounterUpdate('shares');
+      allow delete: if isAdmin();
     }
   }
 }

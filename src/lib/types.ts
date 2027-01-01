@@ -1,6 +1,6 @@
 export type DurationOption = "15 Days" | "1 Month" | "2 Months" | "3 Months";
 
-export type TierId = "certificate" | "project" | "comprehensive";
+export type TierId = "certificate" | "project" | "comprehensive" | "demo";
 
 export interface PricingTier {
   id: TierId;
@@ -103,8 +103,25 @@ export interface Enrollment {
   submittedAt?: string;
   mentorFeedback?: string;
   certificateId?: string;
+  referralCode?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Referrer {
+  id: string; // normalized uppercase code
+  code: string;
+  name: string;
+  role: string;
+  email?: string;
+  phone?: string;
+  bonusPerReferral: number; // INR bonus per successful PAID referral
+  clicks: number;
+  shares: number;
+  totalReferrals?: number; // synced from enrollments for minimal referral view
+  successfulReferrals?: number; // synced count of paid enrollments
+  active: boolean;
+  createdAt: string;
 }
 
 export interface CertificateRecord {

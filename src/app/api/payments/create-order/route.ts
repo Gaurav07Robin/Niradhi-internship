@@ -1,30 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const CASHFREE_API_VERSION = "2023-08-01";
-
-function getCashfreeBaseUrl() {
-  return process.env.CASHFREE_ENV === "production"
-    ? "https://api.cashfree.com/pg"
-    : "https://sandbox.cashfree.com/pg";
-}
-
-function sanitizePhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length >= 10) return digits.slice(-10);
-  return "9999999999";
-}
+import {
+  CASHFREE_API_VERSION,
+  getAuthoritativeDomain,
+  getAuthoritativeTier,
+  getCashfreeConfig,
+  isValidEmail,
+  resolvePublicOrigin,
+  sanitizeIndianPhone,
+} from "@/lib/cashfreeServer";
 
 export async function POST(req: NextRequest) {
-  const appId = process.env.CASHFREE_APP_ID;
-  const secretKey = process.env.CASHFREE_SECRET_KEY;
-  const mode = process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
+  const config = getCashfreeConfig();
 
-  if (!appId || !secretKey) {
+  if (!config) {
     return NextResponse.json(
       {
         configured: false,
         error:
-          "Cashfree API keys are not configured yet. Add CASHFREE_APP_ID and CASHFREE_SECRET_KEY to .env.local.",
+          "Cashfree API keys are not configured yet. Add CASHFREE_APP_ID and CASHFREE_SECRET_KEY to your environment variables.",
       },
       { status: 503 }
     );
@@ -33,38 +26,86 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       enrollmentId?: string;
-      amount?: number;
+      tierId?: string;
+      domainSlug?: string;
       customerName?: string;
       customerEmail?: string;
       customerPhone?: string;
-      domainTitle?: string;
-      tierName?: string;
+      referralCode?: string;
     };
 
-    const enrollmentId = (body.enrollmentId || "").trim();
-    const amount = Number(body.amount);
-    const customerName = (body.customerName || "Student").trim();
-    const customerEmail = (body.customerEmail || "student@niradhi.in").trim().toLowerCase();
-    const customerPhone = sanitizePhone(body.customerPhone || "");
+    const enrollmentId = (body.enrollmentId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    const tierId = (body.tierId || "").trim();
+    const domainSlug = (body.domainSlug || "").trim();
+    const customerName = (body.customerName || "").trim().slice(0, 100);
+    const customerEmail = (body.customerEmail || "").trim().toLowerCase();
+    const customerPhone = sanitizeIndianPhone(body.customerPhone || "");
+    const referralCode = (body.referralCode || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "")
+      .slice(0, 24);
 
-    if (!enrollmentId || !Number.isFinite(amount) || amount <= 0) {
+    if (!enrollmentId) {
+      return NextResponse.json({ error: "Missing valid enrollment ID." }, { status: 400 });
+    }
+
+    // Server-side pricing authority: never trust a client-supplied amount
+    const tier = getAuthoritativeTier(tierId);
+    if (!tier) {
       return NextResponse.json(
-        { error: "Invalid enrollment ID or payment amount." },
+        { error: "Invalid internship package selected. Please refresh and try again." },
         { status: 400 }
       );
     }
 
-    const origin =
-      req.headers.get("origin") ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      "http://localhost:3001";
+    const domain = getAuthoritativeDomain(domainSlug);
+    if (!domain) {
+      return NextResponse.json(
+        { error: "Invalid internship domain selected. Please refresh and try again." },
+        { status: 400 }
+      );
+    }
 
-    const orderId = `CF_${enrollmentId}_${Date.now().toString(36).toUpperCase()}`.slice(0, 45);
-    const customerId = `CUST_${enrollmentId}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 45);
+    if (customerName.length < 2) {
+      return NextResponse.json(
+        { error: "Please enter your full name as it should appear on your Offer Letter." },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidEmail(customerEmail)) {
+      return NextResponse.json(
+        { error: "Please enter a valid email address." },
+        { status: 400 }
+      );
+    }
+
+    if (!customerPhone) {
+      return NextResponse.json(
+        { error: "Please enter a valid 10-digit Indian mobile number (starting with 6–9)." },
+        { status: 400 }
+      );
+    }
+
+    const origin = resolvePublicOrigin(req.headers.get("origin"), config.mode);
+    const attemptSuffix = Date.now().toString(36).toUpperCase();
+    const orderId = `CF_${enrollmentId}_${attemptSuffix}`.slice(0, 45);
+    const customerId = `CUST_${enrollmentId}`.slice(0, 45);
+
+    const orderMeta: Record<string, string> = {
+      return_url: `${origin}/register/payment-status?order_id={order_id}&enrollment_id=${encodeURIComponent(
+        enrollmentId
+      )}`,
+    };
+
+    if (origin.startsWith("https://")) {
+      orderMeta.notify_url = `${origin}/api/payments/webhook`;
+    }
 
     const payload = {
       order_id: orderId,
-      order_amount: Number(amount.toFixed(2)),
+      order_amount: Number(tier.price.toFixed(2)),
       order_currency: "INR",
       customer_details: {
         customer_id: customerId,
@@ -72,42 +113,57 @@ export async function POST(req: NextRequest) {
         customer_email: customerEmail,
         customer_phone: customerPhone,
       },
-      order_meta: {
-        return_url: `${origin.replace(/\/$/, "")}/register/payment-status?order_id={order_id}&enrollment_id=${encodeURIComponent(
-          enrollmentId
-        )}`,
+      order_meta: orderMeta,
+      order_note: `Niradhi: ${domain.shortTitle} - ${tier.name} (INR ${tier.price})`.slice(0, 200),
+      order_tags: {
+        enrollment_id: enrollmentId,
+        tier_id: tier.id,
+        tier_name: tier.name.slice(0, 64),
+        domain_slug: domain.slug.slice(0, 64),
+        domain_title: domain.title.slice(0, 120),
+        ...(referralCode ? { referral_code: referralCode } : {}),
       },
-      order_note: `Niradhi Internship: ${body.domainTitle || "Software Track"} (${
-        body.tierName || "Standard"
-      })`,
     };
 
-    const cfRes = await fetch(`${getCashfreeBaseUrl()}/orders`, {
+    const cfRes = await fetch(`${config.baseUrl}/orders`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-api-version": CASHFREE_API_VERSION,
-        "x-client-id": appId,
-        "x-client-secret": secretKey,
+        "x-client-id": config.appId,
+        "x-client-secret": config.secretKey,
       },
       body: JSON.stringify(payload),
     });
 
-    const data = await cfRes.json();
+    const data = await cfRes.json().catch(() => null);
 
-    if (!cfRes.ok) {
+    if (!cfRes.ok || !data?.payment_session_id) {
       return NextResponse.json(
-        { error: data?.message || "Failed to create Cashfree order.", details: data },
-        { status: cfRes.status }
+        {
+          error: data?.message || "Failed to create Cashfree payment order. Please try again.",
+          code: data?.code || undefined,
+        },
+        { status: cfRes.status >= 400 ? cfRes.status : 502 }
       );
     }
 
-    return NextResponse.json({
-      configured: true,
-      order_id: data.order_id,
-      payment_session_id: data.payment_session_id,
-      env: mode,
-    });
+    return NextResponse.json(
+      {
+        configured: true,
+        order_id: data.order_id,
+        cf_order_id: data.cf_order_id ? String(data.cf_order_id) : null,
+        payment_session_id: data.payment_session_id,
+        amount: tier.price,
+        currency: "INR",
+        tier_name: tier.name,
+        domain_title: domain.title,
+        env: config.mode,
+      },
+      {
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Could not create payment order." },

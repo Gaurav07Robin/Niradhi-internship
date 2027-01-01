@@ -23,7 +23,7 @@ export function CertificatePreview({ certificate }: { certificate: CertificateRe
   }, [certificate.id]);
 
   return (
-    <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-xl border-4 border-slate-900 bg-[#f9fafd] shadow-2xl print:shadow-none">
+    <div className="print-light relative mx-auto w-full max-w-3xl overflow-hidden rounded-xl border-4 border-slate-900 bg-[#f9fafd] shadow-2xl print:shadow-none">
       <div className="m-2 border border-indigo-600/70 bg-white/70">
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-6 py-3.5 text-white border-b-4 border-indigo-600">

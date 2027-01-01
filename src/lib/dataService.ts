@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   orderBy,
   query,
   setDoc,
@@ -16,6 +17,7 @@ import {
   CertificateRecord,
   Enrollment,
   LiveSession,
+  Referrer,
   UserProfile,
 } from "./types";
 import { INITIAL_LIVE_SESSIONS, SAMPLE_CERTIFICATES } from "./catalog";
@@ -26,6 +28,7 @@ const STORAGE_KEYS = {
   sessions: "niradhi_preview_sessions",
   messages: "niradhi_preview_messages",
   profiles: "niradhi_preview_profiles",
+  referrers: "niradhi_preview_referrers",
 };
 
 function readLocal<T>(key: string, fallback: T): T {
@@ -315,6 +318,107 @@ export async function updateContactMessageStatus(
   if (idx >= 0) {
     list[idx] = { ...list[idx], status };
     writeLocal(STORAGE_KEYS.messages, list);
+  }
+}
+
+// ---------------- Referrers ----------------
+
+export async function listReferrers(): Promise<Referrer[]> {
+  const db = getFirebaseDb();
+  if (db) {
+    const q = query(collection(db, "referrers"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as Referrer);
+  }
+  return readLocal<Referrer[]>(STORAGE_KEYS.referrers, []).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+export async function getReferrerByCode(rawCode: string): Promise<Referrer | null> {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) return null;
+  const db = getFirebaseDb();
+  if (db) {
+    const snap = await getDoc(doc(db, "referrers", code));
+    return snap.exists() ? (snap.data() as Referrer) : null;
+  }
+  const list = readLocal<Referrer[]>(STORAGE_KEYS.referrers, []);
+  return list.find((r) => r.code.toUpperCase() === code) ?? null;
+}
+
+export async function saveReferrer(referrer: Referrer): Promise<Referrer> {
+  const normalized: Referrer = {
+    ...referrer,
+    id: referrer.code.trim().toUpperCase(),
+    code: referrer.code.trim().toUpperCase(),
+  };
+  const db = getFirebaseDb();
+  if (db) {
+    await setDoc(
+      doc(db, "referrers", normalized.id),
+      stripUndefined(normalized as unknown as Record<string, unknown>)
+    );
+    return normalized;
+  }
+  const list = readLocal<Referrer[]>(STORAGE_KEYS.referrers, []);
+  const idx = list.findIndex((r) => r.id === normalized.id);
+  if (idx >= 0) list[idx] = normalized;
+  else list.unshift(normalized);
+  writeLocal(STORAGE_KEYS.referrers, list);
+  return normalized;
+}
+
+export async function updateReferrer(
+  code: string,
+  patch: Partial<Referrer>
+): Promise<void> {
+  const id = code.trim().toUpperCase();
+  if (!id) return;
+  const db = getFirebaseDb();
+  if (db) {
+    await updateDoc(
+      doc(db, "referrers", id),
+      stripUndefined(patch as unknown as Record<string, unknown>)
+    );
+    return;
+  }
+  const list = readLocal<Referrer[]>(STORAGE_KEYS.referrers, []);
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], ...patch };
+    writeLocal(STORAGE_KEYS.referrers, list);
+  }
+}
+
+export async function deleteReferrer(code: string): Promise<void> {
+  const id = code.trim().toUpperCase();
+  if (!id) return;
+  const db = getFirebaseDb();
+  if (db) {
+    await deleteDoc(doc(db, "referrers", id));
+    return;
+  }
+  const list = readLocal<Referrer[]>(STORAGE_KEYS.referrers, []).filter((r) => r.id !== id);
+  writeLocal(STORAGE_KEYS.referrers, list);
+}
+
+export async function incrementReferrerCounter(
+  rawCode: string,
+  field: "clicks" | "shares"
+): Promise<void> {
+  const id = rawCode.trim().toUpperCase();
+  if (!id) return;
+  const db = getFirebaseDb();
+  if (db) {
+    await updateDoc(doc(db, "referrers", id), { [field]: increment(1) });
+    return;
+  }
+  const list = readLocal<Referrer[]>(STORAGE_KEYS.referrers, []);
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx >= 0 && list[idx].active) {
+    list[idx] = { ...list[idx], [field]: (list[idx][field] || 0) + 1 };
+    writeLocal(STORAGE_KEYS.referrers, list);
   }
 }
 

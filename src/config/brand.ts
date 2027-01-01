@@ -26,9 +26,18 @@ export const BRAND = {
   },
 } as const;
 
-export const ADMIN_EMAILS: string[] = (
-  process.env.NEXT_PUBLIC_ADMIN_EMAILS || "admin@niradhi.in"
-)
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+const DEFAULT_ADMIN_EMAILS = [
+  "admin@niradhi.in",
+  "royshilwant@gmail.com",
+  "gauravrobin2000415@gmail.com",
+];
+
+export const ADMIN_EMAILS: string[] = Array.from(
+  new Set([
+    ...DEFAULT_ADMIN_EMAILS,
+    ...(process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  ])
+);
