@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Award,
+  BarChart3,
   CheckCircle2,
   Copy,
   Download,
@@ -17,7 +18,6 @@ import {
   Shield,
   Trash2,
   Users,
-  Video,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -29,6 +29,7 @@ import {
   listContactMessages,
   listEnrollments,
   listLiveSessions,
+  listOpinarAdEvents,
   listReferrers,
   saveLiveSession,
   saveReferrer,
@@ -55,13 +56,16 @@ import {
   Enrollment,
   EnrollmentStatus,
   LiveSession,
+  OpinarAdEvent,
   Referrer,
 } from "@/lib/types";
 import { BRAND } from "@/config/brand";
+import { OpinarAdsPanel } from "@/components/OpinarAdsPanel";
 
 type AdminTab =
   | "enrollments"
   | "referrals"
+  | "opinar_ads"
   | "generator"
   | "certificates"
   | "sessions"
@@ -74,6 +78,7 @@ export default function AdminDashboardPage() {
 
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [referrers, setReferrers] = useState<Referrer[]>([]);
+  const [opinarEvents, setOpinarEvents] = useState<OpinarAdEvent[]>([]);
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [sessions, setSessions] = useState<LiveSession[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
@@ -131,18 +136,20 @@ export default function AdminDashboardPage() {
     }
     setLoading(true);
     try {
-      const [e, c, s, m, r] = await Promise.all([
+      const [e, c, s, m, r, o] = await Promise.all([
         listEnrollments().catch(() => [] as Enrollment[]),
         listCertificates().catch(() => [] as CertificateRecord[]),
         listLiveSessions().catch(() => [] as LiveSession[]),
         listContactMessages().catch(() => [] as ContactMessage[]),
         listReferrers().catch(() => [] as Referrer[]),
+        listOpinarAdEvents().catch(() => [] as OpinarAdEvent[]),
       ]);
       setEnrollments(e);
       setCertificates(c);
       setSessions(s);
       setMessages(m);
       setReferrers(r);
+      setOpinarEvents(o);
       const fMap: Record<string, string> = {};
       e.forEach((item) => {
         fMap[item.id] = item.mentorFeedback || "";
@@ -417,29 +424,25 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Minimal 5-Stat Strip */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        {/* Minimal 4-Stat Strip */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
             <p className="text-xs font-medium text-slate-500">Enrollments</p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">{enrollments.length}</p>
+            <p className="mt-0.5 text-2xl font-extrabold text-slate-900">{enrollments.length}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
             <p className="text-xs font-medium text-slate-500">Paid Students</p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-600">{paidEnrollmentsCount}</p>
+            <p className="mt-0.5 text-2xl font-extrabold text-emerald-600">{paidEnrollmentsCount}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-medium text-slate-500">Certificates</p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">{certificates.length}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
             <p className="text-xs font-medium text-slate-500">Successful Ref.</p>
-            <p className="mt-1 text-2xl font-extrabold text-indigo-600">
+            <p className="mt-0.5 text-2xl font-extrabold text-indigo-600">
               {totalSuccessReferralsCount}
             </p>
           </div>
-          <div className="col-span-2 sm:col-span-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 shadow-xs">
             <p className="text-xs font-bold text-emerald-800">Bonus Payable</p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+            <p className="mt-0.5 text-2xl font-extrabold text-emerald-700">
               ₹{totalAdminBonusPayable}
             </p>
           </div>
@@ -456,12 +459,12 @@ export default function AdminDashboardPage() {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: "enrollments", label: "Enrollments & Reviews", icon: Users },
-              { id: "referrals", label: "Referrals & Bonuses", icon: Link2 },
-              { id: "generator", label: "Certificate / Offer Letter Generator", icon: FileText },
-              { id: "certificates", label: "Issued Certificates", icon: Award },
-              { id: "sessions", label: "Live Classes", icon: Video },
-              { id: "messages", label: "Inquiries", icon: Mail },
+              { id: "enrollments", label: "Enrollments", icon: Users },
+              { id: "referrals", label: "Referrals", icon: Link2 },
+              { id: "opinar_ads", label: "Opinar Ads", icon: BarChart3 },
+              { id: "generator", label: "Generator", icon: FileText },
+              { id: "certificates", label: "Certificates", icon: Award },
+              { id: "messages", label: "Messages", icon: Mail },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -652,19 +655,6 @@ export default function AdminDashboardPage() {
             candidatesByCode.set(code, list);
           }
 
-          const totalRefRegs = Array.from(candidatesByCode.values()).reduce(
-            (sum, list) => sum + list.length,
-            0
-          );
-          const totalPaidRegs = Array.from(candidatesByCode.values()).reduce(
-            (sum, list) => sum + list.filter(isSuccessfulEnrollment).length,
-            0
-          );
-          const totalBonusPayable = referrers.reduce((sum, r) => {
-            const list = candidatesByCode.get(r.code) || [];
-            return sum + list.filter(isSuccessfulEnrollment).length * (r.bonusPerReferral || 0);
-          }, 0);
-
           const handleCreateReferrer = async (e: React.FormEvent) => {
             e.preventDefault();
             if (!refName.trim()) return;
@@ -727,26 +717,7 @@ export default function AdminDashboardPage() {
           };
 
           return (
-            <div className="space-y-6">
-              {/* Minimal 3-KPI Strip */}
-              <div className="grid gap-3 grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs text-center sm:text-left">
-                  <p className="text-xs font-medium text-slate-500">Total Referrals</p>
-                  <p className="mt-1 text-2xl font-extrabold text-slate-900">{totalRefRegs}</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs text-center sm:text-left">
-                  <p className="text-xs font-medium text-slate-500">Successful Referrals</p>
-                  <p className="mt-1 text-2xl font-extrabold text-emerald-600">{totalPaidRegs}</p>
-                </div>
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs text-center sm:text-left">
-                  <p className="text-xs font-bold text-emerald-800">Bonus Payable</p>
-                  <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                    ₹{totalBonusPayable}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-12 items-start">
+            <div className="grid gap-6 lg:grid-cols-12 items-start">
                 {/* Create Employee Referrer Form */}
                 <form
                   onSubmit={handleCreateReferrer}
@@ -971,9 +942,13 @@ export default function AdminDashboardPage() {
                   )}
                 </div>
               </div>
-            </div>
           );
         })()}
+
+        {/* Tab: Opinar Ads Analytics */}
+        {tab === "opinar_ads" && (
+          <OpinarAdsPanel events={opinarEvents} enrollments={enrollments} />
+        )}
 
         {/* Tab: Standalone Generator */}
         {tab === "generator" && (

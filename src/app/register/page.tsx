@@ -22,6 +22,7 @@ import {
 } from "@/lib/catalog";
 import { createEnrollment } from "@/lib/dataService";
 import { getStoredReferralCode, normalizeReferralCode } from "@/lib/referral";
+import { getOpinarAttribution } from "@/lib/opinarTracking";
 import { useAuth } from "@/context/AuthContext";
 import { DurationOption, Enrollment, TierId } from "@/lib/types";
 import { BRAND } from "@/config/brand";
@@ -59,6 +60,7 @@ function RegisterFormContent() {
 
   const initialDomain = searchParams.get("domain") || INTERNSHIP_DOMAINS[0].slug;
   const initialTier = (searchParams.get("tier") as TierId) || "project";
+  const initialStart = searchParams.get("start") || "";
 
   const [studentName, setStudentName] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
@@ -75,7 +77,9 @@ function RegisterFormContent() {
     PRICING_TIERS.some((t) => t.id === initialTier) ? initialTier : "project"
   );
   const duration: DurationOption = DEFAULT_DURATION;
-  const [startDate, setStartDate] = useState("");
+  const [startDate, setStartDate] = useState(
+    /^\d{4}-\d{2}-\d{2}$/.test(initialStart) ? initialStart : ""
+  );
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -154,6 +158,7 @@ function RegisterFormContent() {
         `${selectedDomain.shortTitle} Capstone Project`;
 
       const cleanRef = normalizeReferralCode(referralCode);
+      const opinarAttr = getOpinarAttribution();
 
       // Reuse enrollment record if retrying same details to avoid duplicate rows
       const canReuse =
@@ -189,6 +194,8 @@ function RegisterFormContent() {
             offerLetterId: generateOfferLetterId(),
             assignedProjectTitle: capstone,
             ...(cleanRef ? { referralCode: cleanRef } : {}),
+            ...(opinarAttr?.clickId ? { opinar_click_id: opinarAttr.clickId } : {}),
+            ...(opinarAttr?.campaign ? { opinar_campaign: opinarAttr.campaign } : {}),
             createdAt: now,
             updatedAt: now,
           };
@@ -211,6 +218,8 @@ function RegisterFormContent() {
           customerEmail: enrollment.email,
           customerPhone: validPhone,
           ...(cleanRef ? { referralCode: cleanRef } : {}),
+          ...(opinarAttr?.clickId ? { opinar_click_id: opinarAttr.clickId } : {}),
+          ...(opinarAttr?.campaign ? { opinar_campaign: opinarAttr.campaign } : {}),
         }),
       });
 
@@ -390,7 +399,7 @@ function RegisterFormContent() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Software Domain *
+                    Choose Any 1 Software Domain *
                   </label>
                   <select
                     value={domainSlug}
@@ -414,6 +423,11 @@ function RegisterFormContent() {
                     onChange={(e) => setStartDate(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white"
                   />
+                  {startDate && endDate && (
+                    <p className="mt-1.5 text-xs font-semibold text-emerald-700">
+                      Est. end date: {formatReadableDate(endDate)}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

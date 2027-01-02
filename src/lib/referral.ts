@@ -59,6 +59,20 @@ export function shouldRecordReferralClick(code: string): boolean {
   }
 }
 
+export function buildStudentReferralCode(name: string, uid: string): string {
+  const firstWord = (name || "USER")
+    .trim()
+    .split(/\s+/)[0]
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 8);
+  const suffix = (uid || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(-4);
+  return normalizeReferralCode(`${firstWord || "REF"}${suffix || "01"}`);
+}
+
 export function buildReferralUrl(
   code: string,
   path: "/" | "/register" = "/register",

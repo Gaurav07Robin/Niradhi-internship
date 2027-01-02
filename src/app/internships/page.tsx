@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, Users, Video } from "lucide-react";
+import { ArrowRight, FolderGit2, ShieldCheck } from "lucide-react";
 import { INTERNSHIP_DOMAINS } from "@/lib/catalog";
 import { DomainIcon } from "@/components/DomainIcon";
 
@@ -30,9 +30,13 @@ export default function InternshipsPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="max-w-3xl">
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Explore {INTERNSHIP_DOMAINS.length} Software Internship Domains
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            Pick Any 1 Software Internship Track
           </h1>
+          <p className="mt-2 text-sm sm:text-base text-slate-600">
+            Every track includes 3 sub-projects forming 1 complete project and a QR-verified
+            certificate. Choose your plan (₹499 / ₹999 / ₹1999) on the track page.
+          </p>
         </div>
 
         {/* Category Filters */}
@@ -103,33 +107,23 @@ export default function InternshipsPage() {
                   ))}
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-2 border-y border-slate-100 py-3 text-[11px] text-slate-500">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-slate-400" />
-                    {domain.durations.length} options
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-y border-slate-100 py-3 text-xs font-medium text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <FolderGit2 className="h-3.5 w-3.5 text-indigo-600" />
+                    {domain.projects.length} Projects Included
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Video className="h-3.5 w-3.5 text-slate-400" />
-                    {domain.liveSessionsCount} live
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5 text-slate-400" />
-                    {domain.enrolledCount}+
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                    From ₹499
                   </span>
                 </div>
 
                 <div className="mt-4 flex items-center gap-2.5">
                   <Link
                     href={`/internships/${domain.slug}`}
-                    className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-center text-xs font-bold text-slate-800 hover:bg-slate-50 transition"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
                   >
-                    View Syllabus
-                  </Link>
-                  <Link
-                    href={`/register?domain=${domain.slug}`}
-                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
-                  >
-                    Apply <ArrowRight className="h-3.5 w-3.5" />
+                    Explore Track <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>

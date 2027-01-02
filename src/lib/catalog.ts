@@ -655,10 +655,12 @@ export function computeEndDate(startDateIso: string, duration: string): string {
   const d = new Date(startDateIso);
   if (Number.isNaN(d.getTime())) return startDateIso;
   if (duration === "15 Days") d.setDate(d.getDate() + 15);
+  else if (duration === "45 Days") d.setDate(d.getDate() + 45);
+  else if (duration === "60 Days") d.setDate(d.getDate() + 60);
   else if (duration === "1 Month") d.setMonth(d.getMonth() + 1);
   else if (duration === "2 Months") d.setMonth(d.getMonth() + 2);
   else if (duration === "3 Months") d.setMonth(d.getMonth() + 3);
-  else d.setMonth(d.getMonth() + 1);
+  else d.setDate(d.getDate() + 45);
   return d.toISOString().slice(0, 10);
 }
 

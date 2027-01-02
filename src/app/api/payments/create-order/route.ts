@@ -32,6 +32,8 @@ export async function POST(req: NextRequest) {
       customerEmail?: string;
       customerPhone?: string;
       referralCode?: string;
+      opinar_click_id?: string;
+      opinar_campaign?: string;
     };
 
     const enrollmentId = (body.enrollmentId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -45,6 +47,11 @@ export async function POST(req: NextRequest) {
       .toUpperCase()
       .replace(/[^A-Z0-9_-]/g, "")
       .slice(0, 24);
+    const opinarClickId = (body.opinar_click_id || "")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, "")
+      .slice(0, 80);
+    const opinarCampaign = (body.opinar_campaign || "").trim().slice(0, 100);
 
     if (!enrollmentId) {
       return NextResponse.json({ error: "Missing valid enrollment ID." }, { status: 400 });
@@ -122,6 +129,8 @@ export async function POST(req: NextRequest) {
         domain_slug: domain.slug.slice(0, 64),
         domain_title: domain.title.slice(0, 120),
         ...(referralCode ? { referral_code: referralCode } : {}),
+        ...(opinarClickId ? { opinar_click_id: opinarClickId } : {}),
+        ...(opinarCampaign ? { opinar_campaign: opinarCampaign } : {}),
       },
     };
 

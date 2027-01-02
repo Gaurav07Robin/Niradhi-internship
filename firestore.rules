@@ -26,7 +26,7 @@ rules_version = '2';
 //     - domainTitle: string (required, 1..150 chars)
 //     - tierId: string (required, 'certificate'|'project'|'comprehensive')
 //     - tierName: string (required, 1..100 chars)
-//     - duration: string (required, '15 Days'|'1 Month'|'2 Months'|'3 Months')
+//     - duration: string (required, '15 Days'|'1 Month'|'2 Months'|'3 Months'|'45 Days'|'60 Days')
 //     - priceQuoted: number (required, 0..1000000)
 //     - startDate: string (required, 1..40 chars)
 //     - endDate: string (required, 1..40 chars)
@@ -44,6 +44,8 @@ rules_version = '2';
 //     - mentorFeedback: string (admin-only)
 //     - certificateId: string (admin-only)
 //     - referralCode: string (optional, ^[A-Z0-9_-]{1,24}$, immutable for non-admins)
+//     - opinar_click_id: string (optional, <=80 chars)
+//     - opinar_campaign: string (optional, <=100 chars)
 //     - createdAt: string (required, ISO timestamp string, <=40 chars)
 //     - updatedAt: string (required, ISO timestamp string, <=40 chars)
 //
@@ -60,6 +62,7 @@ rules_version = '2';
 //     - code: string (required, matches doc ID, ^[A-Z0-9_-]{1,24}$, immutable)
 //     - name: string (required, 1..100 chars)
 //     - role: string (required, 1..80 chars)
+//     - ownerUid: string (optional, <=128 chars; required and must equal auth.uid for student self-create)
 //     - email: string (optional, valid email or empty, <=254 chars)
 //       NOTE: Because `get` is public, avoid storing private PII here if not intended for lookup.
 //     - phone: string (optional, <=25 chars)
@@ -67,8 +70,28 @@ rules_version = '2';
 //     - bonusPerReferral: number (required, 0..100000)
 //     - clicks: int (required, >=0; public atomic +1 allowed only when active == true)
 //     - shares: int (required, >=0; public atomic +1 allowed only when active == true)
+//     - totalReferrals: int (optional, >=0)
+//     - successfulReferrals: int (optional, >=0)
 //     - active: bool (required)
 //     - createdAt: string (required, ISO timestamp string, <=40 chars, immutable)
+//
+// Collection: opinarAdEvents/{eventId}
+//   Document ID: <event>_<clickId>
+//   Fields:
+//     - id: string (required, matches doc ID and event + '_' + clickId)
+//     - event: string (required, 'impression'|'click')
+//     - clickId: string (required, ^[a-zA-Z0-9_-]{4,80}$)
+//     - source: string (required, <=40 chars)
+//     - medium: string (required, <=40 chars)
+//     - campaign: string (required, <=100 chars)
+//     - variant: string (required, 'referral'|'certificate')
+//     - lang: string (required, 'en'|'hi')
+//     - page: string (required, <=160 chars)
+//     - referrer: string (optional, <=500 chars)
+//     - device: string (required, 'mobile'|'tablet'|'desktop')
+//     - timestamp: string (required, ISO timestamp string, <=40 chars)
+//     - ipHash: string (optional, <=64 chars)
+//     - createdAt: string (required, ISO timestamp string, <=40 chars)
 //
 // ===============================================================
 
@@ -121,8 +144,9 @@ service cloud.firestore {
 
     function isValidReferrer(data, docId) {
       return hasOnlyAllowedFields([
-          'id', 'code', 'name', 'role', 'email', 'phone',
-          'bonusPerReferral', 'clicks', 'shares', 'active', 'createdAt'
+          'id', 'code', 'name', 'role', 'ownerUid', 'email', 'phone',
+          'bonusPerReferral', 'clicks', 'shares',
+          'totalReferrals', 'successfulReferrals', 'active', 'createdAt'
         ]) &&
         hasRequiredFields([
           'id', 'code', 'name', 'role',
@@ -132,13 +156,30 @@ service cloud.firestore {
         data.code is string && data.code == docId && isValidReferralCode(data.code) &&
         data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
         data.role is string && data.role.size() > 0 && data.role.size() <= 80 &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
         (!('email' in data) || (data.email is string && (data.email == '' || isValidEmail(data.email)))) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 25)) &&
         data.bonusPerReferral is number && data.bonusPerReferral >= 0 && data.bonusPerReferral <= 100000 &&
         data.clicks is int && data.clicks >= 0 &&
         data.shares is int && data.shares >= 0 &&
+        (!('totalReferrals' in data) || (data.totalReferrals is int && data.totalReferrals >= 0)) &&
+        (!('successfulReferrals' in data) || (data.successfulReferrals is int && data.successfulReferrals >= 0)) &&
         data.active is bool &&
         isValidDateString(data.createdAt);
+    }
+
+    function isValidStudentReferrerCreate(data, docId) {
+      return isSignedIn() &&
+        isValidReferrer(data, docId) &&
+        'ownerUid' in data &&
+        data.ownerUid == request.auth.uid &&
+        data.role == 'Student' &&
+        data.bonusPerReferral == 100 &&
+        data.clicks == 0 &&
+        data.shares == 0 &&
+        (!('totalReferrals' in data) || data.totalReferrals == 0) &&
+        (!('successfulReferrals' in data) || data.successfulReferrals == 0) &&
+        data.active == true;
     }
 
     function isValidReferrerCounterUpdate(field) {
@@ -155,7 +196,8 @@ service cloud.firestore {
           'semester', 'domainSlug', 'domainTitle', 'tierId', 'tierName',
           'duration', 'priceQuoted', 'startDate', 'endDate', 'status',
           'paymentNote', 'paymentStatus', 'offerLetterId', 'assignedProjectTitle',
-          'referralCode', 'createdAt', 'updatedAt'
+          'referralCode', 'opinar_click_id', 'opinar_campaign',
+          'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields([
           'id', 'studentName', 'email', 'phone', 'college', 'degree',
@@ -175,7 +217,7 @@ service cloud.firestore {
         data.domainTitle is string && data.domainTitle.size() > 0 && data.domainTitle.size() <= 150 &&
         data.tierId in ['certificate', 'project', 'comprehensive'] &&
         data.tierName is string && data.tierName.size() > 0 && data.tierName.size() <= 100 &&
-        data.duration in ['15 Days', '1 Month', '2 Months', '3 Months'] &&
+        data.duration in ['15 Days', '1 Month', '2 Months', '3 Months', '45 Days', '60 Days'] &&
         data.priceQuoted is number && data.priceQuoted >= 0 && data.priceQuoted <= 1000000 &&
         data.startDate is string && data.startDate.size() > 0 && data.startDate.size() <= 40 &&
         data.endDate is string && data.endDate.size() > 0 && data.endDate.size() <= 40 &&
@@ -185,8 +227,35 @@ service cloud.firestore {
         data.offerLetterId is string && data.offerLetterId.size() > 0 && data.offerLetterId.size() <= 64 &&
         data.assignedProjectTitle is string && data.assignedProjectTitle.size() > 0 && data.assignedProjectTitle.size() <= 200 &&
         (!('referralCode' in data) || isValidReferralCode(data.referralCode)) &&
+        (!('opinar_click_id' in data) || (data.opinar_click_id is string && data.opinar_click_id.size() <= 80)) &&
+        (!('opinar_campaign' in data) || (data.opinar_campaign is string && data.opinar_campaign.size() <= 100)) &&
         isValidDateString(data.createdAt) &&
         isValidDateString(data.updatedAt);
+    }
+
+    function isValidOpinarAdEvent(data, eventId) {
+      return hasOnlyAllowedFields([
+          'id', 'event', 'clickId', 'source', 'medium', 'campaign', 'variant',
+          'lang', 'page', 'referrer', 'device', 'timestamp', 'ipHash', 'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'event', 'clickId', 'source', 'medium', 'campaign', 'variant',
+          'lang', 'page', 'device', 'timestamp', 'createdAt'
+        ]) &&
+        data.event in ['impression', 'click'] &&
+        data.clickId is string && data.clickId.matches('^[a-zA-Z0-9_-]{4,80}$') &&
+        data.id is string && data.id == eventId && data.id == data.event + '_' + data.clickId &&
+        data.source is string && data.source.size() <= 40 &&
+        data.medium is string && data.medium.size() <= 40 &&
+        data.campaign is string && data.campaign.size() <= 100 &&
+        data.variant in ['referral', 'certificate'] &&
+        data.lang in ['en', 'hi'] &&
+        data.page is string && data.page.size() <= 160 &&
+        (!('referrer' in data) || (data.referrer is string && data.referrer.size() <= 500)) &&
+        data.device in ['mobile', 'tablet', 'desktop'] &&
+        (!('ipHash' in data) || (data.ipHash is string && data.ipHash.size() <= 64)) &&
+        isValidDateString(data.timestamp) &&
+        isValidDateString(data.createdAt);
     }
 
     function isValidEnrollmentSubmission(data) {
@@ -265,12 +334,13 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
-    // Employee referral tracking: single-code lookup is public; admin manages records;
+    // Employee/student referral tracking: single-code lookup is public; admin manages records;
+    // signed-in students can self-create their own active referral code once with fixed defaults;
     // active referrers allow atomic +1 updates to clicks or shares only.
     match /referrers/{code} {
       allow get: if true;
       allow list: if isAdmin();
-      allow create: if isAdmin() && isValidReferrer(request.resource.data, code);
+      allow create: if isAdmin() ? isValidReferrer(request.resource.data, code) : isValidStudentReferrerCreate(request.resource.data, code);
       allow update: if (
         isAdmin() &&
         isValidReferrer(request.resource.data, code) &&
@@ -280,6 +350,12 @@ service cloud.firestore {
       isValidReferrerCounterUpdate('clicks') ||
       isValidReferrerCounterUpdate('shares');
       allow delete: if isAdmin();
+    }
+
+    // Opinar ad impression/click events: validated public create; admin-only read/update/delete
+    match /opinarAdEvents/{eventId} {
+      allow create: if isAdmin() || isValidOpinarAdEvent(request.resource.data, eventId);
+      allow read, update, delete: if isAdmin();
     }
   }
 }

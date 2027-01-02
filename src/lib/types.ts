@@ -1,4 +1,10 @@
-export type DurationOption = "15 Days" | "1 Month" | "2 Months" | "3 Months";
+export type DurationOption =
+  | "15 Days"
+  | "1 Month"
+  | "2 Months"
+  | "3 Months"
+  | "45 Days"
+  | "60 Days";
 
 export type TierId = "certificate" | "project" | "comprehensive";
 
@@ -62,6 +68,8 @@ export interface UserProfile {
   college?: string;
   degree?: string;
   role: "student" | "admin";
+  opinar_click_id?: string;
+  opinar_campaign?: string;
   createdAt: string;
 }
 
@@ -104,8 +112,27 @@ export interface Enrollment {
   mentorFeedback?: string;
   certificateId?: string;
   referralCode?: string;
+  opinar_click_id?: string;
+  opinar_campaign?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OpinarAdEvent {
+  id: string;
+  event: "impression" | "click";
+  clickId: string;
+  source: string;
+  medium: string;
+  campaign: string;
+  variant: "referral" | "certificate";
+  lang: "en" | "hi";
+  page: string;
+  referrer?: string;
+  device: "mobile" | "tablet" | "desktop";
+  timestamp: string;
+  ipHash?: string;
+  createdAt: string;
 }
 
 export interface Referrer {
@@ -113,6 +140,7 @@ export interface Referrer {
   code: string;
   name: string;
   role: string;
+  ownerUid?: string;
   email?: string;
   phone?: string;
   bonusPerReferral: number; // INR bonus per successful PAID referral

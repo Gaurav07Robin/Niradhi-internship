@@ -8,6 +8,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { PreviewModeBanner } from "@/components/PreviewModeBanner";
 import { ReferralTracker } from "@/components/ReferralTracker";
+import { OpinarTracker } from "@/components/OpinarTracker";
 import { BRAND } from "@/config/brand";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -139,6 +140,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AuthProvider>
             <Suspense fallback={null}>
               <ReferralTracker />
+              <OpinarTracker />
             </Suspense>
             <PreviewModeBanner />
             <Suspense fallback={<div className="h-16 border-b border-slate-200 bg-white" />}>

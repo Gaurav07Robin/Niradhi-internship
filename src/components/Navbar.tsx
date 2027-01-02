@@ -22,6 +22,7 @@ import { usePreferences } from "@/context/PreferencesContext";
 const NAV_LINKS = [
   { href: "/internships", en: "Internships", hi: "इंटर्नशिप" },
   { href: "/pricing", en: "Pricing", hi: "शुल्क" },
+  { href: "/refer", en: "Refer & Earn", hi: "रेफर करें" },
   { href: "/verify", en: "Verify Certificate", hi: "प्रमाणपत्र सत्यापन" },
   { href: "/about", en: "About", hi: "हमारे बारे में" },
   { href: "/contact", en: "Contact", hi: "संपर्क" },

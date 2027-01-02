@@ -57,7 +57,7 @@ export function Footer() {
               <li><Link href="/register" className="hover:text-white transition">Register for Cohort</Link></li>
               <li><Link href="/verify" className="hover:text-white transition">Verify Certificate</Link></li>
               <li><Link href="/dashboard" className="hover:text-white transition">Student Dashboard</Link></li>
-              <li><Link href="/refer" className="hover:text-white transition">Employee Referral Hub</Link></li>
+              <li><Link href="/refer" className="hover:text-white transition">Refer &amp; Earn</Link></li>
               <li><Link href="/about" className="hover:text-white transition">About Us</Link></li>
             </ul>
           </div>

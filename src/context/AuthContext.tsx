@@ -14,6 +14,7 @@ import {
 import { getFirebaseAuth, initFirebaseAnalytics, isFirebaseConfigured } from "@/lib/firebase";
 import { getUserProfile, saveUserProfile } from "@/lib/dataService";
 import { ADMIN_EMAILS } from "@/config/brand";
+import { getOpinarAttribution } from "@/lib/opinarTracking";
 import { UserProfile } from "@/lib/types";
 
 const PREVIEW_USER_KEY = "niradhi_preview_current_user";
@@ -95,6 +96,7 @@ async function hydrateFirebaseUser(
   try {
     const existing = await getUserProfile(fbUser.uid);
     const role = resolveRole(email, existing?.role);
+    const opinar = getOpinarAttribution();
     const profile: UserProfile = {
       ...baseProfile,
       name: existing?.name || baseProfile.name,
@@ -102,6 +104,12 @@ async function hydrateFirebaseUser(
       college: existing?.college || "",
       degree: existing?.degree || "",
       role,
+      ...((existing?.opinar_click_id || opinar?.clickId)
+        ? { opinar_click_id: existing?.opinar_click_id || opinar?.clickId }
+        : {}),
+      ...((existing?.opinar_campaign || opinar?.campaign)
+        ? { opinar_campaign: existing?.opinar_campaign || opinar?.campaign }
+        : {}),
       createdAt: existing?.createdAt || baseProfile.createdAt,
     };
     await saveUserProfile(profile);
@@ -220,6 +228,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const cred = await createUserWithEmailAndPassword(auth, cleanEmail, params.password);
         await updateProfile(cred.user, { displayName: params.name.trim() });
+        const opinar = getOpinarAttribution();
         const profile: UserProfile = {
           uid: cred.user.uid,
           name: params.name.trim(),
@@ -228,6 +237,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           college: params.college?.trim() || "",
           degree: params.degree?.trim() || "",
           role: resolveRole(cleanEmail),
+          ...(opinar?.clickId ? { opinar_click_id: opinar.clickId } : {}),
+          ...(opinar?.campaign ? { opinar_campaign: opinar.campaign } : {}),
           createdAt: new Date().toISOString(),
         };
         try {

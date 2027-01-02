@@ -17,6 +17,7 @@ import {
   CertificateRecord,
   Enrollment,
   LiveSession,
+  OpinarAdEvent,
   Referrer,
   UserProfile,
 } from "./types";
@@ -420,6 +421,16 @@ export async function incrementReferrerCounter(
     list[idx] = { ...list[idx], [field]: (list[idx][field] || 0) + 1 };
     writeLocal(STORAGE_KEYS.referrers, list);
   }
+}
+
+// ---------------- Opinar Ad Tracking ----------------
+
+export async function listOpinarAdEvents(): Promise<OpinarAdEvent[]> {
+  const db = getFirebaseDb();
+  if (!db) return [];
+  const q = query(collection(db, "opinarAdEvents"), orderBy("timestamp", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => d.data() as OpinarAdEvent);
 }
 
 export function getDataMode(): "firebase" | "preview" {
